@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `TaskAdded` type-alias for `Insert` event entity (used to be just `Add`). Used for
   setup hooks.
+- `BehaviourSystems` set to order systems around the behaviour runner.
 
 ### Changed
 - `BehaviourRunnerCycles` now tracks spawned task entities and check them upon deciding

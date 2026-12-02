@@ -235,6 +235,7 @@ pub mod prelude {
             },
             query::{TaskMut, TaskRef},
             registrar::{BehaviourNodeAppRegistrar, BehaviourNodeRegistrarAppExt},
+            runner::BehaviourSystems,
             ser::{BehaviourTreeDeserializer, BehaviourTreeSerializer},
             spawn::SpawnTaskExt,
             task::{

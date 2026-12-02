@@ -41,11 +41,15 @@ impl Plugin for BehaviourRunnerPlugin {
             .add_schedule(update_schedule);
 
         // TODO: allow changing in which bevy schedule the whole thing runs
-        app.add_systems(Update, run_behaviour_tasks_system)
+        app.add_systems(Update, run_behaviour_tasks_system.in_set(BehaviourSystems))
             .add_systems(BehaviourNewRunSchedule, (spawn_new_behaviour_system, setup_cycles_system))
             .add_systems(BehaviourEndRunSchedule, despawn_finished_behaviour_system);
     }
 }
+
+/// Runs every [`Behaviour`] in [`Update`]. Order your systems against it.
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct BehaviourSystems;
 
 /// Schedule for each new run (once per multiple update cycles).
 #[derive(Debug, Clone, Copy, ScheduleLabel, PartialEq, Eq, Hash)]

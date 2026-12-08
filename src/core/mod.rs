@@ -44,7 +44,9 @@ impl Plugin for CoreBehaviourPlugin {
             task::TaskPlugin,
         ));
 
-        app.init_resource::<BehaviourTreeNodeLibrary>();
+        app.init_resource::<BehaviourTreeNodeLibrary>()
+            .register_type::<Behaviour>()
+            .register_type::<DisabledBehaviour>();
     }
 }
 
@@ -55,6 +57,7 @@ impl Plugin for CoreBehaviourPlugin {
 /// [`DisabledBehaviour`] component.
 #[derive(Component, Reflect)]
 #[component(immutable)]
+#[reflect(Component)]
 pub struct Behaviour {
     /// A handle to the tree that this actor will run.
     pub tree: Handle<BehaviourTree>,
@@ -66,6 +69,7 @@ pub struct Behaviour {
 /// and is skipped by update systems; removing it re-enables them.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Hash, Reflect)]
 #[component(on_add = Self::on_add_hook, on_remove = Self::on_remove_hook)]
+#[reflect(Component, PartialEq, Debug, Clone, Hash)]
 pub struct DisabledBehaviour;
 
 impl DisabledBehaviour {

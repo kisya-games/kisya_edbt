@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The results are a massive 40-90% speedup of multiframe tasks.
 
 ### Fixed
+- `Behaviour`, `DisabledBehaviour`, `TaskWorker`, `TaskStatus` and `TaskInfo` reflect
+  `Component` and are registered.
 - `spawn_task` no longer errors with `NotAnActorTask` when the parent task finished between
   queueing the spawn and flushing it. The pre-spawned task entities are despawned instead of
   leaking.

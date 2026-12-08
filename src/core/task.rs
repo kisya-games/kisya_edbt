@@ -38,6 +38,7 @@ impl Plugin for TaskPlugin {
 
         app.add_systems(BehaviourNewRunSchedule, new_run_system);
         app.add_observer(on_task_status_inserted_hook);
+        app.register_type::<TaskStatus>().register_type::<TaskInfo>();
     }
 }
 
@@ -77,6 +78,7 @@ where
     Component, Clone, Copy, PartialEq, Eq, PartialOrd, Hash, Debug, Reflect, Default, strum::Display,
 )]
 #[component(immutable)]
+#[reflect(Component, PartialEq, Debug, Clone, Hash, Default)]
 pub enum TaskStatus {
     /// Task is currently in work.
     #[default]
@@ -96,6 +98,7 @@ impl TaskStatus {
 /// Non-generic per-task info.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Hash, Reflect)]
 #[component(immutable)]
+#[reflect(Component, PartialEq, Debug, Clone, Hash)]
 pub struct TaskInfo {
     /// Node (and its tree) this task was spawned from.
     pub(crate) source: TreeNodeId,
@@ -111,6 +114,7 @@ impl TaskInfo {
 /// Component-wrapper of a singular unit of work for a [`BehaviourNode`].
 #[derive(Component, Debug, Reflect)]
 #[require(TaskStatus, SleepingTask)]
+#[reflect(Component)]
 pub struct TaskWorker<N: BehaviourNode> {
     /// Task that will be used in behaviour systems.
     pub task: N::Task,

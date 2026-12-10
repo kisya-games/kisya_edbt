@@ -105,7 +105,37 @@ fn one_of_node() {
         "a zero-weight sibling is never picked, and the chosen child's success propagates"
     );
 
-    // TODO: how to properly test random ? I don't know...
+    let pick = |seed: u64, node: OneOfNode| {
+        let mut harness = TestHarness::new();
+        harness.world_mut().insert_resource(OneOfNodeRng::seeded(seed));
+        let (is_complete, lifecycle) = harness.run_once(behaviour_tree! {
+            node => [
+                ProbeNode::once("a", TaskStatus::Success, 0),
+                ProbeNode::once("b", TaskStatus::Success, 0),
+                ProbeNode::once("c", TaskStatus::Success, 0)
+            ]
+        });
+        assert!(is_complete);
+        lifecycle[0].clone()
+    };
+
+    for seed in 0..16 {
+        assert_eq!(
+            pick(seed, OneOfNode::random()),
+            pick(seed, OneOfNode::random()),
+            "the same seed picks the same child"
+        );
+        assert_eq!(
+            pick(seed, OneOfNode::weighted(vec![0.0, 1.0, 0.0])),
+            lifecycle![+b][0],
+            "only the weighted child is picked"
+        );
+    }
+
+    let picked: Vec<_> = (0..64).map(|seed| pick(seed, OneOfNode::random())).collect();
+    for child in [lifecycle![+a], lifecycle![+b], lifecycle![+c]] {
+        assert!(picked.contains(&child[0]), "every child is picked by some seed");
+    }
 }
 
 #[test]

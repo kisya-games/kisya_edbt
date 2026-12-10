@@ -22,7 +22,7 @@ pub mod r#while;
 use bevy::prelude::*;
 pub use condition::{ConditionNode, ConditionTask};
 #[cfg(feature = "random")]
-pub use one_of::OneOfNode;
+pub use one_of::{OneOfNode, OneOfNodeRng};
 pub use parallel::{ParallelNode, ParallelTask};
 pub use sequence::{SequenceNode, SequenceTask};
 pub use r#while::{WhileNode, WhileTask};

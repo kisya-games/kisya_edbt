@@ -1,9 +1,14 @@
 //! [`BehaviourTree`] serialization and deserialization utilities.
 
+use std::cell::RefCell;
+
 use bevy::{
+    asset::{
+        EphemeralHandleBehavior, HandleDeserializeProcessor, HandleSerializeProcessor, LoadFromPath,
+    },
     prelude::*,
     reflect::{
-        PartialReflect, TypeRegistry, TypeRegistryArc,
+        PartialReflect, TypeRegistration, TypeRegistry, TypeRegistryArc,
         serde::{TypeRegistrationDeserializer, TypedReflectDeserializer, TypedReflectSerializer},
     },
 };
@@ -89,7 +94,13 @@ impl<'tree, 'reg> Serialize for BehaviourTreeNodeSerializer<'tree, 'reg> {
 
         state.serialize_entry(
             dynamic_node.get().reflect_short_type_path(),
-            &TypedReflectSerializer::new(dynamic_node.get(), &self.type_registry.read()),
+            &TypedReflectSerializer::with_processor(
+                dynamic_node.get(),
+                &self.type_registry.read(),
+                &HandleSerializeProcessor {
+                    ephemeral_handle_behavior: EphemeralHandleBehavior::Error,
+                },
+            ),
         )?;
         state.serialize_entry(
             NODE_CHILDREN,
@@ -188,13 +199,22 @@ impl BehaviourTreeNodeItem {
 
 /// Deserializer for whole [`BehaviourTree`].
 /// It uses bevy's [`FromReflect`], and App's [`TypeRegistryArc`].
+///
+/// [`Handle`] fields of nodes are loaded through `load_from_path`, usually the
+/// [`LoadContext`](bevy::asset::LoadContext) of the asset loader.
 pub struct BehaviourTreeDeserializer<'reg> {
     type_registry: &'reg TypeRegistryArc,
+    load_from_path: &'reg mut dyn LoadFromPath,
 }
 
 impl<'reg> BehaviourTreeDeserializer<'reg> {
     /// Create a new deserializer.
-    pub fn new(type_registry: &'reg TypeRegistryArc) -> Self { Self { type_registry } }
+    pub fn new(
+        type_registry: &'reg TypeRegistryArc,
+        load_from_path: &'reg mut dyn LoadFromPath,
+    ) -> Self {
+        Self { type_registry, load_from_path }
+    }
 }
 
 impl<'reg, 'de> DeserializeSeed<'de> for BehaviourTreeDeserializer<'reg> {
@@ -204,18 +224,43 @@ impl<'reg, 'de> DeserializeSeed<'de> for BehaviourTreeDeserializer<'reg> {
     where
         D: Deserializer<'de>,
     {
-        deserializer.deserialize_struct(TREE_STRUCT, &[TREE_ROOT], BehaviourTreeVisitor {
-            type_registry: self.type_registry,
-        })
+        let load_from_path = RefCell::new(self.load_from_path);
+        let ctx = DeContext { type_registry: self.type_registry, load_from_path: &load_from_path };
+        deserializer.deserialize_struct(TREE_STRUCT, &[TREE_ROOT], BehaviourTreeVisitor { ctx })
+    }
+}
+
+/// State shared by all of the [`BehaviourTreeDeserializer`] visitors.
+#[derive(Clone, Copy)]
+struct DeContext<'a, 'reg> {
+    type_registry: &'a TypeRegistryArc,
+    load_from_path: &'a RefCell<&'reg mut dyn LoadFromPath>,
+}
+
+impl DeContext<'_, '_> {
+    /// Deserialize node data of a certain registered type.
+    fn deserialize_node<'de, D>(
+        &self,
+        registration: &TypeRegistration,
+        type_registry: &TypeRegistry,
+        deserializer: D,
+    ) -> Result<Box<dyn PartialReflect>, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let mut load_from_path = self.load_from_path.borrow_mut();
+        let mut processor = HandleDeserializeProcessor { load_from_path: &mut **load_from_path };
+        TypedReflectDeserializer::with_processor(registration, type_registry, &mut processor)
+            .deserialize(deserializer)
     }
 }
 
 /// Visitor for [`BehaviourTreeDeserializer`].
-struct BehaviourTreeVisitor<'a> {
-    type_registry: &'a TypeRegistryArc,
+struct BehaviourTreeVisitor<'a, 'reg> {
+    ctx: DeContext<'a, 'reg>,
 }
 
-impl<'a, 'de> Visitor<'de> for BehaviourTreeVisitor<'a> {
+impl<'a, 'reg, 'de> Visitor<'de> for BehaviourTreeVisitor<'a, 'reg> {
     type Value = BehaviourTree;
 
     fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
@@ -227,10 +272,10 @@ impl<'a, 'de> Visitor<'de> for BehaviourTreeVisitor<'a> {
         A: SeqAccess<'de>,
     {
         let root_item = seq
-            .next_element_seed(BehaviourTreeNodeDeserializer { type_registry: self.type_registry })?
+            .next_element_seed(BehaviourTreeNodeDeserializer { ctx: self.ctx })?
             .ok_or_else(|| de::Error::missing_field(TREE_ROOT))?;
 
-        root_item.create_tree(&self.type_registry.read()).map_err(|err| {
+        root_item.create_tree(&self.ctx.type_registry.read()).map_err(|err| {
             de::Error::custom(format!(
                 "Cannot create a behaviour tree from deserialized nodes: {err}"
             ))
@@ -251,9 +296,7 @@ impl<'a, 'de> Visitor<'de> for BehaviourTreeVisitor<'a> {
                     }
 
                     root_item = map
-                        .next_value_seed(BehaviourTreeNodeDeserializer {
-                            type_registry: self.type_registry,
-                        })?
+                        .next_value_seed(BehaviourTreeNodeDeserializer { ctx: self.ctx })?
                         .into();
                 },
             }
@@ -261,7 +304,7 @@ impl<'a, 'de> Visitor<'de> for BehaviourTreeVisitor<'a> {
 
         let root_item = root_item.take().ok_or_else(|| de::Error::missing_field(TREE_ROOT))?;
 
-        root_item.create_tree(&self.type_registry.read()).map_err(|err| {
+        root_item.create_tree(&self.ctx.type_registry.read()).map_err(|err| {
             de::Error::custom(format!(
                 "Cannot create a behaviour tree from deserialized nodes: {err}"
             ))
@@ -272,27 +315,45 @@ impl<'a, 'de> Visitor<'de> for BehaviourTreeVisitor<'a> {
 /// Deserializer for a single
 /// [`BehaviourNode`](crate::core::node::BehaviourNode). It uses bevy's
 /// [`FromReflect`], and App's [`TypeRegistryArc`].
-struct BehaviourTreeNodeDeserializer<'reg> {
-    type_registry: &'reg TypeRegistryArc,
+struct BehaviourTreeNodeDeserializer<'a, 'reg> {
+    ctx: DeContext<'a, 'reg>,
 }
 
-impl<'reg, 'de> DeserializeSeed<'de> for BehaviourTreeNodeDeserializer<'reg> {
+impl<'a, 'reg, 'de> DeserializeSeed<'de> for BehaviourTreeNodeDeserializer<'a, 'reg> {
     type Value = BehaviourTreeNodeItem;
 
     fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
     where
         D: Deserializer<'de>,
     {
-        deserializer.deserialize_map(BehaviourTreeNodeVisitor { type_registry: self.type_registry })
+        deserializer.deserialize_map(BehaviourTreeNodeVisitor { ctx: self.ctx })
+    }
+}
+
+/// Deserializer for the data of a single node of a registered type.
+struct BehaviourTreeNodeDataDeserializer<'a, 'reg, 'r> {
+    ctx: DeContext<'a, 'reg>,
+    registration: &'r TypeRegistration,
+    type_registry: &'r TypeRegistry,
+}
+
+impl<'a, 'reg, 'r, 'de> DeserializeSeed<'de> for BehaviourTreeNodeDataDeserializer<'a, 'reg, 'r> {
+    type Value = Box<dyn PartialReflect>;
+
+    fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        self.ctx.deserialize_node(self.registration, self.type_registry, deserializer)
     }
 }
 
 /// Visitor for [`BehaviourTreeNodeDeserializer`].
-struct BehaviourTreeNodeVisitor<'reg> {
-    type_registry: &'reg TypeRegistryArc,
+struct BehaviourTreeNodeVisitor<'a, 'reg> {
+    ctx: DeContext<'a, 'reg>,
 }
 
-impl<'reg, 'de> Visitor<'de> for BehaviourTreeNodeVisitor<'reg> {
+impl<'a, 'reg, 'de> Visitor<'de> for BehaviourTreeNodeVisitor<'a, 'reg> {
     type Value = BehaviourTreeNodeItem;
 
     fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
@@ -303,20 +364,23 @@ impl<'reg, 'de> Visitor<'de> for BehaviourTreeNodeVisitor<'reg> {
     where
         A: SeqAccess<'de>,
     {
-        let type_registry = self.type_registry.read();
+        let node = {
+            let type_registry = self.ctx.type_registry.read();
 
-        let registration = seq
-            .next_element_seed(TypeRegistrationDeserializer::new(&type_registry))?
-            .ok_or_else(|| de::Error::missing_field("node type"))?;
+            let registration = seq
+                .next_element_seed(TypeRegistrationDeserializer::new(&type_registry))?
+                .ok_or_else(|| de::Error::missing_field("node type"))?;
 
-        let node = seq
-            .next_element_seed(TypedReflectDeserializer::new(registration, &type_registry))?
-            .ok_or_else(|| de::Error::missing_field("node data"))?;
+            seq.next_element_seed(BehaviourTreeNodeDataDeserializer {
+                ctx: self.ctx,
+                registration,
+                type_registry: &type_registry,
+            })?
+            .ok_or_else(|| de::Error::missing_field("node data"))?
+        };
 
         let children = seq
-            .next_element_seed(BehaviourTreeNodesDeserializer {
-                type_registry: &self.type_registry,
-            })?
+            .next_element_seed(BehaviourTreeNodesDeserializer { ctx: self.ctx })?
             .unwrap_or_default();
 
         Ok(BehaviourTreeNodeItem { node, children })
@@ -336,16 +400,14 @@ impl<'reg, 'de> Visitor<'de> for BehaviourTreeNodeVisitor<'reg> {
                         return Err(de::Error::duplicate_field(NODE_CHILDREN));
                     }
                     children = map
-                        .next_value_seed(BehaviourTreeNodesDeserializer {
-                            type_registry: &self.type_registry,
-                        })?
+                        .next_value_seed(BehaviourTreeNodesDeserializer { ctx: self.ctx })?
                         .into();
                 },
                 type_name => {
                     if node.is_some() {
                         return Err(de::Error::duplicate_field("node"));
                     }
-                    let type_registry = self.type_registry.read();
+                    let type_registry = self.ctx.type_registry.read();
                     let registration = type_registry
                         .get_with_type_path(type_name)
                         .or_else(|| type_registry.get_with_short_type_path(type_name))
@@ -354,10 +416,11 @@ impl<'reg, 'de> Visitor<'de> for BehaviourTreeNodeVisitor<'reg> {
                         })?;
 
                     node = map
-                        .next_value_seed(TypedReflectDeserializer::new(
+                        .next_value_seed(BehaviourTreeNodeDataDeserializer {
+                            ctx: self.ctx,
                             registration,
-                            &type_registry,
-                        ))?
+                            type_registry: &type_registry,
+                        })?
                         .into()
                 },
             }
@@ -373,28 +436,27 @@ impl<'reg, 'de> Visitor<'de> for BehaviourTreeNodeVisitor<'reg> {
 /// Deserializer for multiple
 /// [`BehaviourNodes`](crate::core::node::BehaviourNode). It uses bevy's
 /// [`FromReflect`], and App's [`TypeRegistryArc`].
-struct BehaviourTreeNodesDeserializer<'reg> {
-    type_registry: &'reg TypeRegistryArc,
+struct BehaviourTreeNodesDeserializer<'a, 'reg> {
+    ctx: DeContext<'a, 'reg>,
 }
 
-impl<'reg, 'de> DeserializeSeed<'de> for BehaviourTreeNodesDeserializer<'reg> {
+impl<'a, 'reg, 'de> DeserializeSeed<'de> for BehaviourTreeNodesDeserializer<'a, 'reg> {
     type Value = Vec<BehaviourTreeNodeItem>;
 
     fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
     where
         D: Deserializer<'de>,
     {
-        deserializer
-            .deserialize_seq(BehaviourTreeNodesVisitor { type_registry: self.type_registry })
+        deserializer.deserialize_seq(BehaviourTreeNodesVisitor { ctx: self.ctx })
     }
 }
 
 /// Visitor for [`BehaviourTreeNodesDeserializer`].
-struct BehaviourTreeNodesVisitor<'a> {
-    type_registry: &'a TypeRegistryArc,
+struct BehaviourTreeNodesVisitor<'a, 'reg> {
+    ctx: DeContext<'a, 'reg>,
 }
 
-impl<'a, 'de> Visitor<'de> for BehaviourTreeNodesVisitor<'a> {
+impl<'a, 'reg, 'de> Visitor<'de> for BehaviourTreeNodesVisitor<'a, 'reg> {
     type Value = Vec<BehaviourTreeNodeItem>;
 
     fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
@@ -406,9 +468,9 @@ impl<'a, 'de> Visitor<'de> for BehaviourTreeNodesVisitor<'a> {
         A: SeqAccess<'de>,
     {
         let mut vec = Vec::new();
-        while let Some(node) = seq.next_element_seed(BehaviourTreeNodeDeserializer {
-            type_registry: self.type_registry,
-        })? {
+        while let Some(node) =
+            seq.next_element_seed(BehaviourTreeNodeDeserializer { ctx: self.ctx })?
+        {
             vec.push(node)
         }
 

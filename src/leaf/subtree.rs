@@ -1,6 +1,6 @@
 //! [`SubtreeNode`] and related structs.
 
-use bevy::{asset::AssetPath, prelude::*};
+use bevy::prelude::*;
 
 use crate::{
     core::{
@@ -24,39 +24,26 @@ impl Plugin for SubtreeNodePlugin {
     }
 }
 
-/// Source from which subtree can be loaded.
-// TODO: use bevy's HandleTemplate / HandleReference ?
-#[derive(Debug, Reflect, Clone)]
-pub enum SubtreeSource {
-    /// Use asset handle as a source.
-    Handle(Handle<BehaviourTree>),
-    /// Use asset path as a source.
-    Path(AssetPath<'static>),
-}
-
-impl Default for SubtreeSource {
-    fn default() -> Self { Self::Handle(Handle::default()) }
-}
-
 /// Node that will simply run a subtree root node as a child
 /// of this node. It will be [`TaskStatus::Running`] until the child
 /// node is done; and will return what child returns.
+///
+/// A subtree is a dependency of the tree asset that uses it: wait for
+/// [`LoadedWithDependencies`] before running the tree.
+///
+/// Recursive subtrees are not supported for now: a tree that depends on itself,
+/// directly or through other subtrees, never finishes loading.
+///
+/// [`LoadedWithDependencies`]: bevy::asset::AssetEvent::LoadedWithDependencies
 #[derive(Debug, Default, Reflect, Clone)]
 pub struct SubtreeNode {
     /// Source of a subtree to run.
-    pub source: SubtreeSource,
+    pub source: Handle<BehaviourTree>,
 }
 
 impl SubtreeNode {
     /// Create a new [`SubtreeNode`] from a tree handle.
-    pub fn from_handle(handle: Handle<BehaviourTree>) -> Self {
-        Self { source: SubtreeSource::Handle(handle) }
-    }
-
-    /// Create a new [`SubtreeNode`] from an asset path.
-    pub fn from_path(path: impl Into<AssetPath<'static>>) -> Self {
-        Self { source: SubtreeSource::Path(path.into()) }
-    }
+    pub fn new(handle: Handle<BehaviourTree>) -> Self { Self { source: handle } }
 }
 
 impl BehaviourNode for SubtreeNode {
@@ -70,25 +57,19 @@ fn on_subtree_setup_hook(
     event: On<TaskInserted<SubtreeNode>>,
     mut cmd: Commands,
     trees: Res<Assets<BehaviourTree>>,
-    asset_server: Res<AssetServer>,
     q_task: Query<NodeRef<SubtreeNode>>,
 ) {
     let Ok(node) = q_task.get(event.entity) else {
         return;
     };
 
-    let handle = match &node.source {
-        SubtreeSource::Handle(handle) => Some(handle.clone()),
-        SubtreeSource::Path(path) => asset_server.get_handle(path),
-    };
-
-    match handle.and_then(|handle| trees.get(&handle).map(|tree| (handle.id(), tree))) {
-        Some((tree_id, tree)) => {
-            let tree_node_id = TreeNodeId { node: tree.get_root_id(), tree: tree_id };
+    match trees.get(&node.source) {
+        Some(tree) => {
+            let tree_node_id = TreeNodeId { node: tree.get_root_id(), tree: node.source.id() };
             cmd.entity(event.entity).spawn_task(tree_node_id);
         },
         None => {
-            error!("Unknown SubtreeNode source: {:?}", node.source);
+            error!("SubtreeNode tree is not loaded: {:?}", node.source);
             cmd.entity(event.entity).insert(TaskStatus::Failure);
         },
     }

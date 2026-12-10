@@ -63,7 +63,7 @@ fn subtree_node() {
     let inner =
         harness.add_tree(BehaviourTree::new(ProbeNode::once("inner", TaskStatus::Failure, 0)));
     assert_eq!(
-        harness.run_once(BehaviourTree::new(SubtreeNode::from_handle(inner))),
+        harness.run_once(BehaviourTree::new(SubtreeNode::new(inner))),
         (true, lifecycle![+inner, inner => failure, SubtreeNode => failure]),
         "the inner tree runs, and its status propagates"
     );

@@ -148,12 +148,29 @@ where
 
         #[cfg(debug_assertions)]
         {
+            use std::any::TypeId;
+
+            use bevy::asset::{AssetPath, LoadFromPath, UntypedHandle};
             use serde::de::DeserializeSeed;
 
             use crate::core::{
                 ser::{BehaviourTreeDeserializer, BehaviourTreeSerializer},
                 tree::BehaviourTree,
             };
+
+            /// Only the node data is checked here, so asset paths are never
+            /// loaded.
+            struct SkipLoad;
+
+            impl LoadFromPath for SkipLoad {
+                fn load_from_path_erased(
+                    &mut self,
+                    type_id: TypeId,
+                    _: AssetPath<'static>,
+                ) -> UntypedHandle {
+                    UntypedHandle::Uuid { type_id, uuid: AssetId::<()>::DEFAULT_UUID }
+                }
+            }
 
             let t = N::short_type_path();
             let registry = self.app.world().resource::<AppTypeRegistry>().0.clone();
@@ -162,7 +179,7 @@ where
                 .unwrap_or_else(|err| panic!("{t} cannot be serialized into a tree asset: {err}"));
             let mut deserializer = ron::de::Deserializer::from_str(&serialized)
                 .unwrap_or_else(|err| panic!("{t} serialized into invalid RON: {err}"));
-            BehaviourTreeDeserializer::new(&registry)
+            BehaviourTreeDeserializer::new(&registry, &mut SkipLoad)
                 .deserialize(&mut deserializer)
                 .unwrap_or_else(|err| {
                     panic!("{t} cannot be deserialized from a tree asset: {err}")

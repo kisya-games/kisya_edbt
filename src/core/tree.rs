@@ -548,10 +548,10 @@ impl BehaviourTreeAssetLoader {
         &'a self,
         bytes: &'a [u8],
         _settings: &'a (),
-        _load_context: &'a mut LoadContext<'ctx>,
+        load_context: &'a mut LoadContext<'ctx>,
     ) -> anyhow::Result<BehaviourTree> {
         let mut bytes_deserializer = ron::de::Deserializer::from_bytes(bytes)?;
-        let bt_deserializer = BehaviourTreeDeserializer::new(&self.type_registry);
+        let bt_deserializer = BehaviourTreeDeserializer::new(&self.type_registry, load_context);
         let tree = bt_deserializer.deserialize(&mut bytes_deserializer)?;
 
         let mut diagnostics = tree.validate(&self.type_registry.read());

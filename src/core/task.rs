@@ -41,7 +41,14 @@ impl Plugin for TaskPlugin {
 
         app.add_systems(BehaviourNewRunSchedule, new_run_system);
         app.add_observer(on_task_status_inserted_hook);
-        app.register_type::<TaskStatus>().register_type::<TaskInfo>();
+        app.register_type::<TaskStatus>()
+            .register_type::<TaskInfo>()
+            .register_type::<TaskOf>()
+            .register_type::<TaskPool>()
+            .register_type::<TaskChildOf>()
+            .register_type::<TaskChildren>()
+            .register_type::<SleepingTask>()
+            .register_type::<DisabledTask>();
     }
 }
 
@@ -81,7 +88,7 @@ where
     Component, Clone, Copy, PartialEq, Eq, PartialOrd, Hash, Debug, Reflect, Default, strum::Display,
 )]
 #[component(immutable)]
-#[reflect(Component, PartialEq, Debug, Clone, Hash, Default)]
+#[reflect(Component, Default, Debug, PartialEq, Clone)]
 pub enum TaskStatus {
     /// Task is currently in work.
     #[default]
@@ -101,7 +108,7 @@ impl TaskStatus {
 /// Non-generic per-task info.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Hash, Reflect)]
 #[component(immutable)]
-#[reflect(Component, PartialEq, Debug, Clone, Hash)]
+#[reflect(Component, Debug, PartialEq, Clone)]
 pub struct TaskInfo {
     /// Node (and its tree) this task was spawned from.
     pub(crate) source: TreeNodeId,
@@ -142,7 +149,7 @@ impl<N: BehaviourNode> std::ops::DerefMut for TaskWorker<N> {
 /// [`Behaviour`](crate::core::Behaviour)) it's running for.
 #[derive(Component, Reflect, Debug, Clone, PartialEq, Eq)]
 #[relationship(relationship_target = TaskPool)]
-#[reflect(Component, PartialEq, Debug, Clone)]
+#[reflect(Component, Debug, PartialEq, Clone)]
 pub struct TaskOf(pub(crate) Entity);
 
 impl TaskOf {
@@ -162,7 +169,7 @@ pub struct TaskPool(Vec<Entity>);
 /// not guaranteed (in case of cross-tree tasks, for example).
 #[derive(Component, Reflect, Debug, Clone, PartialEq, Eq)]
 #[relationship(relationship_target = TaskChildren)]
-#[reflect(Component, PartialEq, Debug, Clone)]
+#[reflect(Component, Debug, PartialEq, Clone)]
 pub struct TaskChildOf(pub(crate) Entity);
 
 impl TaskChildOf {
@@ -178,7 +185,8 @@ pub struct TaskChildren(Vec<Entity>);
 
 /// Wakefulness of a task: a sleeping task skips update systems until the next
 /// behaviour run. This might happen in case of multiple cycles per one run.
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Reflect)]
+#[reflect(Component, Default, Debug, PartialEq, Clone)]
 pub enum SleepingTask {
     /// Task takes part in update systems of the current cycle.
     #[default]
@@ -197,7 +205,8 @@ impl SleepingTask {
 /// A disabling component like bevy's
 /// [`Disabled`](bevy::ecs::entity_disabling::Disabled): tasks with it are
 /// skipped by every query that doesn't mention it.
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Hash, Reflect)]
+#[reflect(Component, Debug, PartialEq, Clone)]
 #[component(immutable)]
 pub struct DisabledTask;
 
@@ -207,8 +216,9 @@ pub struct DisabledTask;
 /// query it for cleanup. Observers can be gated by the node type exactly like
 /// lifecycle events are gated by a component:
 /// `On<TaskFinished<TaskWorker<WalkNode>>>`.
-#[derive(EntityEvent, Debug, Clone)]
+#[derive(EntityEvent, Debug, Clone, Reflect)]
 #[entity_event(trigger = EntityComponentsTrigger<'a>)]
+#[reflect(Debug)]
 pub struct TaskFinishedEvent {
     /// Finished task entity.
     #[event_target]
@@ -233,8 +243,9 @@ impl<B: Bundle> EventPattern for TaskFinished<B> {
 /// Observers can be gated by the source node type exactly like lifecycle events
 /// are gated by a component: `On<ChildTaskFinished<TaskWorker<WhileNode>>>`
 /// only runs when the source task belongs to a `WhileNode`.
-#[derive(EntityEvent, Debug, Clone)]
+#[derive(EntityEvent, Debug, Clone, Reflect)]
 #[entity_event(trigger = EntityComponentsTrigger<'a>)]
+#[reflect(Debug)]
 pub struct ChildTaskFinishedEvent {
     /// Parent task that spawned the finished task.
     #[event_target]
@@ -261,8 +272,9 @@ impl<B: Bundle> EventPattern for ChildTaskFinished<B> {
 /// Observers can be gated by the source node type exactly like lifecycle events
 /// are gated by a component: `On<ChildTaskSpawned<TaskWorker<WhileNode>>>`
 /// only runs when the source task belongs to a `WhileNode`.
-#[derive(EntityEvent, Debug, Clone)]
+#[derive(EntityEvent, Debug, Clone, Reflect)]
 #[entity_event(trigger = EntityComponentsTrigger<'a>)]
+#[reflect(Debug)]
 pub struct ChildTaskSpawnedEvent {
     /// Parent task that spawned the task.
     #[event_target]

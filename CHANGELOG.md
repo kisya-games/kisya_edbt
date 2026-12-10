@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - `Behaviour`, `DisabledBehaviour`, `TaskWorker`, `TaskStatus` and `TaskInfo` reflect
   `Component` and are registered.
+- `SleepingTask` and `DisabledTask` reflect `Component`, `BehaviourRunnerCycles` reflects
+  `Resource`. They are registered along with the task relationship components
+  (`TaskOf`, `TaskPool`, `TaskChildOf`, `TaskChildren`). Task events derive `Reflect`.
 - `spawn_task` no longer errors with `NotAnActorTask` when the parent task finished between
   queueing the spawn and flushing it. The pre-spawned task entities are despawned instead of
   leaking.

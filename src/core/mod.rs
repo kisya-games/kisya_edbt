@@ -69,7 +69,7 @@ pub struct Behaviour {
 /// and is skipped by update systems; removing it re-enables them.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Hash, Reflect)]
 #[component(on_add = Self::on_add_hook, on_remove = Self::on_remove_hook)]
-#[reflect(Component, PartialEq, Debug, Clone, Hash)]
+#[reflect(Component, Debug, PartialEq, Clone)]
 pub struct DisabledBehaviour;
 
 impl DisabledBehaviour {

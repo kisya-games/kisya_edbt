@@ -19,7 +19,7 @@ pub struct BehaviourRunnerPlugin;
 
 impl Plugin for BehaviourRunnerPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<BehaviourRunnerCycles>();
+        app.init_resource::<BehaviourRunnerCycles>().register_type::<BehaviourRunnerCycles>();
 
         let mut update_schedule = Schedule::new(BehaviourUpdateCycleSchedule);
         update_schedule
@@ -71,7 +71,8 @@ pub(crate) enum BehaviourUpdateCycleSystems {
 }
 
 /// Information about behaviour update cycles.
-#[derive(Resource, Default)]
+#[derive(Resource, Default, Reflect)]
+#[reflect(Resource, Default)]
 pub struct BehaviourRunnerCycles {
     /// Amount of cycles run from the previous update of behaviour systems.
     pub(crate) count: usize,

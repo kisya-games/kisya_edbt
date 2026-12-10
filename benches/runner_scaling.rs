@@ -18,7 +18,7 @@ fn update_duration_per_actor(c: &mut Criterion) {
     ];
 
     let mut group = c.benchmark_group("update_duration_per_actor");
-    group.sample_size(10);
+    group.sample_size(20);
 
     for (scenario, build) in scenarios {
         for n in SIZES {

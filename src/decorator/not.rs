@@ -7,7 +7,7 @@ use crate::core::{
     query::TaskRef,
     registrar::BehaviourNodeRegistrarAppExt,
     spawn::SpawnTaskExt,
-    task::{ChildTaskFinished, TaskAdded, TaskStatus, TaskWorker},
+    task::{ChildTaskFinished, TaskInserted, TaskStatus},
 };
 
 /// Plugin for [`NotNode`] and `NotTask`.
@@ -34,7 +34,7 @@ impl BehaviourNode for NotNode {
 }
 
 fn on_not_setup_hook(
-    event: On<TaskAdded<TaskWorker<NotNode>>>,
+    event: On<TaskInserted<NotNode>>,
     mut cmd: Commands,
     q_task: Query<(TaskRef<NotNode>, NodeRef<NotNode>)>,
 ) {
@@ -49,10 +49,7 @@ fn on_not_setup_hook(
     }
 }
 
-fn on_not_child_task_finished_hook(
-    event: On<ChildTaskFinished<TaskWorker<NotNode>>>,
-    mut cmd: Commands,
-) {
+fn on_not_child_task_finished_hook(event: On<ChildTaskFinished<NotNode>>, mut cmd: Commands) {
     let status = match event.child_status {
         TaskStatus::Running => {
             error!("NotNode child finished with Running");

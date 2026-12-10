@@ -214,7 +214,7 @@ fn spawn_task<N: BehaviourNode>(
     let worker_id = world.register_component::<TaskWorker<N>>();
 
     // One bundle insert costs one archetype move. Safe to combine with the
-    // relationships because setup observers run on [`TaskAdded`] (`Insert`),
+    // relationships because setup observers run on [`TaskInserted`] (`Insert`),
     // which fires after the `TaskOf`/`TaskChildOf` `on_insert` hooks have
     // queued their relationship updates.
     let bundle = (

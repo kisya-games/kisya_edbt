@@ -7,7 +7,7 @@ use crate::core::{
     query::{TaskMut, TaskRef},
     registrar::BehaviourNodeRegistrarAppExt,
     spawn::SpawnTaskExt,
-    task::{ChildTaskFinished, TaskAdded, TaskStatus, TaskWorker},
+    task::{ChildTaskFinished, TaskInserted, TaskStatus},
 };
 
 /// Plugin for [`SequenceNode`] and [`SequenceTask`].
@@ -49,7 +49,7 @@ pub struct SequenceTask {
 }
 
 fn on_sequence_setup_hook(
-    event: On<TaskAdded<TaskWorker<SequenceNode>>>,
+    event: On<TaskInserted<SequenceNode>>,
     mut cmd: Commands,
     q_task: Query<(TaskRef<SequenceNode>, NodeRef<SequenceNode>)>,
 ) {
@@ -68,7 +68,7 @@ fn on_sequence_setup_hook(
 }
 
 fn on_sequence_child_task_finished_hook(
-    event: On<ChildTaskFinished<TaskWorker<SequenceNode>>>,
+    event: On<ChildTaskFinished<SequenceNode>>,
     mut cmd: Commands,
     mut q_task: Query<(TaskMut<SequenceNode>, NodeRef<SequenceNode>)>,
 ) {

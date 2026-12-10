@@ -6,7 +6,7 @@ use crate::{
     core::{
         node::{BehaviourNode, LeafNodeInfo, NodeRef, TreeNodeId},
         registrar::BehaviourNodeRegistrarAppExt,
-        task::{ChildTaskFinished, TaskAdded, TaskStatus, TaskWorker},
+        task::{ChildTaskFinished, TaskInserted, TaskStatus},
         tree::BehaviourTree,
     },
     prelude::SpawnTaskExt,
@@ -67,7 +67,7 @@ impl BehaviourNode for SubtreeNode {
 }
 
 fn on_subtree_setup_hook(
-    event: On<TaskAdded<TaskWorker<SubtreeNode>>>,
+    event: On<TaskInserted<SubtreeNode>>,
     mut cmd: Commands,
     trees: Res<Assets<BehaviourTree>>,
     asset_server: Res<AssetServer>,
@@ -95,7 +95,7 @@ fn on_subtree_setup_hook(
 }
 
 fn on_subtree_child_task_finished_hook(
-    event: On<ChildTaskFinished<TaskWorker<SubtreeNode>>>,
+    event: On<ChildTaskFinished<SubtreeNode>>,
     mut cmd: Commands,
 ) {
     cmd.entity(event.task).insert(event.child_status);

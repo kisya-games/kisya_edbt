@@ -16,7 +16,8 @@ use crate::core::{
     node::BehaviourNode,
     runner::{BehaviourUpdateCycleSchedule, BehaviourUpdateCycleSystems},
     task::{
-        ChildTaskFinished, ChildTaskSpawned, TaskAdded, TaskFinished, TaskWorker, TaskWorkerPlugin,
+        ChildTaskFinished, ChildTaskSpawned, TaskFinished, TaskInserted, TaskWorker,
+        TaskWorkerPlugin,
     },
 };
 
@@ -55,11 +56,11 @@ where
 
     /// Adds a new setup observer to this node, run once when its task spawns.
     ///
-    /// The observer must be typed as `On<TaskAdded<TaskWorker<N>>>`.
+    /// The observer must be typed as `On<TaskInserted<N>>`.
     #[must_use = "Register this node using `register()`"]
     pub fn with_setup_observer<M>(
         mut self,
-        observer: impl IntoObserverSystem<TaskAdded<TaskWorker<N>>, M>,
+        observer: impl IntoObserverSystem<TaskInserted<N>, M>,
     ) -> Self {
         self.observers.push(Box::new(move |app| {
             app.add_observer(observer);
@@ -70,11 +71,11 @@ where
     /// Adds a new [`TaskFinished`] observer to this node, run once when its
     /// task finishes, right before it despawns.
     ///
-    /// The observer must be typed as `On<TaskFinished<TaskWorker<N>>>`.
+    /// The observer must be typed as `On<TaskFinished<N>>`.
     #[must_use = "Register this node using `register()`"]
     pub fn with_finish_observer<M>(
         mut self,
-        observer: impl IntoObserverSystem<TaskFinished<TaskWorker<N>>, M>,
+        observer: impl IntoObserverSystem<TaskFinished<N>, M>,
     ) -> Self {
         self.observers.push(Box::new(move |app| {
             app.add_observer(observer);
@@ -85,11 +86,11 @@ where
     /// Adds a new [`ChildTaskFinished`] observer to this node.
     ///
     /// The observer is gated by parent's node worker component, so it must be
-    /// typed as `On<ChildTaskFinished<TaskWorker<N>>>`.
+    /// typed as `On<ChildTaskFinished<N>>`.
     #[must_use = "Register this node using `register()`"]
     pub fn with_child_finish_observer<M>(
         mut self,
-        observer: impl IntoObserverSystem<ChildTaskFinished<TaskWorker<N>>, M>,
+        observer: impl IntoObserverSystem<ChildTaskFinished<N>, M>,
     ) -> Self {
         self.observers.push(Box::new(move |app| {
             app.add_observer(observer);
@@ -100,11 +101,11 @@ where
     /// Adds a [`ChildTaskSpawned`] observer to this node.
     ///
     /// The observer is gated by parent's node worker component, so it must be
-    /// typed as `On<ChildTaskFinished<TaskWorker<N>>>`.
+    /// typed as `On<ChildTaskFinished<N>>`.
     #[must_use = "Register this node using `register()`"]
     pub fn with_child_spawned_observer<M>(
         mut self,
-        observer: impl IntoObserverSystem<ChildTaskSpawned<TaskWorker<N>>, M>,
+        observer: impl IntoObserverSystem<ChildTaskSpawned<N>, M>,
     ) -> Self {
         self.observers.push(Box::new(move |app| {
             app.add_observer(observer);

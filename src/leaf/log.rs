@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use crate::core::{
     node::{BehaviourNode, LeafNodeInfo, NodeRef},
     registrar::BehaviourNodeRegistrarAppExt,
-    task::{TaskAdded, TaskStatus, TaskWorker},
+    task::{TaskInserted, TaskStatus},
 };
 
 /// Plugin for [`LogNode`].
@@ -81,7 +81,7 @@ impl BehaviourNode for LogNode {
 }
 
 fn on_log_setup_hook(
-    event: On<TaskAdded<TaskWorker<LogNode>>>,
+    event: On<TaskInserted<LogNode>>,
     mut cmd: Commands,
     q_task: Query<NodeRef<LogNode>>,
 ) {

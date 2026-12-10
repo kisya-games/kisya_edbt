@@ -88,17 +88,16 @@
 //! ### Behaviour systems and observers
 //!
 //! A node's task can be split in the following general phases:
-//! - **Setup**: an `On<TaskAdded<TaskWorker<N>>>` observer, run once when the
-//!   task spawns;
+//! - **Setup**: an `On<TaskInserted<N>>` observer, run once when the task
+//!   spawns;
 //! - **Update**: a system run every frame while the task is running, usually
 //!   with [`TaskMut<N>`](crate::core::query::TaskMut) /
 //!   [`TaskRef<N>`](crate::core::query::TaskRef) in its queries;
-//! - **Finish**: an `On<TaskFinished<TaskWorker<N>>>` observer, run once when
-//!   the task finishes, right before it despawns;
-//! - **Children finish**: an `On<ChildTaskFinished<TaskWorker<N>>>` observer,
-//!   run every time this node's children are finished. This doesn't necessarily
-//!   mean in-tree child nodes, since a node can spawn a task from a different
-//!   tree.
+//! - **Finish**: an `On<TaskFinished<N>>` observer, run once when the task
+//!   finishes, right before it despawns;
+//! - **Children finish**: an `On<ChildTaskFinished<N>>` observer, run every
+//!   time this node's children are finished. This doesn't necessarily mean
+//!   in-tree child nodes, since a node can spawn a task from a different tree.
 //!
 //! Update systems and observer hooks should prefer
 //! [`TaskMut<N>`](crate::core::query::TaskMut) (or
@@ -168,7 +167,7 @@
 //! }
 //!
 //! // Run once when the task finishes, even if its source finished it.
-//! fn on_talk_finished_hook(event: On<TaskFinished<TaskWorker<TalkNode>>>) {
+//! fn on_talk_finished_hook(event: On<TaskFinished<TalkNode>>) {
 //!     info!("And I'm done talking !");
 //! }
 //! ```
@@ -197,7 +196,7 @@
 //! #     fn build_task(&self) -> Self::Task { () }
 //! # }
 //! # fn cool_node_system() {}
-//! # fn on_cool_child_task_finished_hook(_: On<ChildTaskFinished<TaskWorker<CoolNode>>>) {}
+//! # fn on_cool_child_task_finished_hook(_: On<ChildTaskFinished<CoolNode>>) {}
 //! pub struct CoolNodePlugin;
 //!
 //! impl Plugin for CoolNodePlugin {
@@ -240,7 +239,7 @@ pub mod prelude {
             spawn::SpawnTaskExt,
             task::{
                 ChildTaskFinished, ChildTaskFinishedEvent, ChildTaskSpawned, ChildTaskSpawnedEvent,
-                TaskAdded, TaskFinished, TaskFinishedEvent, TaskPool, TaskStatus, TaskWorker,
+                TaskFinished, TaskFinishedEvent, TaskInserted, TaskPool, TaskStatus, TaskWorker,
             },
             tree::BehaviourTree,
         },

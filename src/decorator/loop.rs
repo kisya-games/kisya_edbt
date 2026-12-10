@@ -7,7 +7,7 @@ use crate::core::{
     query::TaskMut,
     registrar::BehaviourNodeRegistrarAppExt,
     spawn::SpawnTaskExt,
-    task::{ChildTaskFinished, TaskStatus, TaskWorker},
+    task::{ChildTaskFinished, TaskStatus},
 };
 
 /// Plugin for [`LoopNode`] and [`LoopTask`].
@@ -63,7 +63,7 @@ fn loop_node_system(mut cmd: Commands, mut q_task: Query<(TaskMut<LoopNode>, Nod
 }
 
 fn on_loop_child_task_finished_hook(
-    event: On<ChildTaskFinished<TaskWorker<LoopNode>>>,
+    event: On<ChildTaskFinished<LoopNode>>,
     mut q_task: Query<TaskMut<LoopNode>>,
 ) {
     let Ok(mut task) = q_task.get_mut(event.task) else {

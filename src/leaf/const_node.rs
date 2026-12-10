@@ -5,7 +5,7 @@ use bevy::prelude::*;
 use crate::core::{
     node::{BehaviourNode, LeafNodeInfo, NodeRef},
     registrar::BehaviourNodeRegistrarAppExt,
-    task::{TaskAdded, TaskStatus, TaskWorker},
+    task::{TaskInserted, TaskStatus},
 };
 
 /// Plugin for [`ConstNode`].
@@ -44,7 +44,7 @@ impl BehaviourNode for ConstNode {
 }
 
 fn on_const_setup_hook(
-    event: On<TaskAdded<TaskWorker<ConstNode>>>,
+    event: On<TaskInserted<ConstNode>>,
     mut cmd: Commands,
     q_task: Query<NodeRef<ConstNode>>,
 ) {

@@ -11,7 +11,7 @@ use crate::{
         query::TaskMut,
         registrar::BehaviourNodeRegistrarAppExt,
         spawn::SpawnTaskExt,
-        task::{ChildTaskFinished, TaskStatus, TaskWorker},
+        task::{ChildTaskFinished, TaskStatus},
     },
     prelude::{BehaviourNodeInfo, BehaviourTree},
 };
@@ -139,7 +139,7 @@ fn while_node_system(
 }
 
 fn on_while_child_task_finished_hook(
-    event: On<ChildTaskFinished<TaskWorker<WhileNode>>>,
+    event: On<ChildTaskFinished<WhileNode>>,
     mut cmd: Commands,
     mut q_task: Query<(TaskMut<WhileNode>, NodeRef<WhileNode>)>,
 ) {

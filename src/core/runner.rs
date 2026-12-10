@@ -24,9 +24,10 @@ impl Plugin for BehaviourRunnerPlugin {
         let mut update_schedule = Schedule::new(BehaviourUpdateCycleSchedule);
         update_schedule
             .set_build_settings(ScheduleBuildSettings {
-                // Cycle update may spawn new tasks, and PostUpdate will put them to sleep
-                // instantly, if we allow bevy to insert apply_deferred after Update.
-                // apply_deferred should run at schedule end.
+                // Cycle update may spawn new tasks, and PostUpdate will put
+                // them to sleep instantly, if we allow bevy to insert
+                // apply_deferred after Update. apply_deferred should run at
+                // schedule end.
                 auto_insert_apply_deferred: false,
                 ..default()
             })
@@ -129,8 +130,8 @@ fn setup_cycles_system(
     // Having an enabled behaviour means two things:
     // 1. It is either a new behaviour and thus will spawn tasks in
     //    `spawn_new_behaviour_system`;
-    // 2. Or a long-running behaviour that already has running tasks, otherwise it
-    //    would be despawned in `despawn_finished_behaviour_system` .
+    // 2. Or a long-running behaviour that already has running tasks, otherwise
+    //    it would be despawned in `despawn_finished_behaviour_system` .
     // Disabled behaviours are excluded: their tasks are skipped every cycle.
     let has_tasks = !q_actors.is_empty();
 
@@ -151,8 +152,8 @@ fn spawn_new_behaviour_system(
             continue;
         };
 
-        // Re-inserting `Behaviour` should clear the old run before starting the new
-        // one.
+        // Re-inserting `Behaviour` should clear the old run before starting the
+        // new one.
         commands.entity(entity).despawn_related::<TaskPool>();
 
         let tree_node_id = TreeNodeId { node: tree.get_root_id(), tree: behaviour.tree.id() };

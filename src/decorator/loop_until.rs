@@ -1,9 +1,10 @@
 //! [`LoopUntilNode`] and its structures.
 
 use bevy::prelude::*;
+use kisya_edbt_derive::BehaviourNode;
 
 use crate::core::{
-    node::{BehaviourNode, DecoratorNodeInfo, NodeRef},
+    node::NodeRef,
     query::TaskMut,
     registrar::BehaviourNodeRegistrarAppExt,
     spawn::SpawnTaskExt,
@@ -31,17 +32,11 @@ impl Plugin for LoopUntilNodePlugin {
 ///
 /// **Note**: *LoopUntilNode* will rerun its child once per update so it won't
 /// stuck in a deadlock if a child node returns immidiatly.
-#[derive(Debug, Default, Reflect, Clone, Copy)]
+#[derive(Debug, Default, Reflect, Clone, Copy, BehaviourNode)]
+#[behaviour_node(info = decorator, task = LoopUntilTask)]
 pub struct LoopUntilNode {
     /// Status for child node on which this node will finish.
     pub status: TaskStatus,
-}
-
-impl BehaviourNode for LoopUntilNode {
-    type Info<'a> = DecoratorNodeInfo<'a>;
-    type Task = LoopUntilTask;
-
-    fn build_task(&self) -> Self::Task { Self::Task::default() }
 }
 
 impl LoopUntilNode {

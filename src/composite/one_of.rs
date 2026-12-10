@@ -1,10 +1,11 @@
 //! [`OneOfNode`] and its structures.
 
 use bevy::prelude::*;
+use kisya_edbt_derive::BehaviourNode;
 use rand::{distributions::WeightedIndex, prelude::*, rngs::StdRng, seq::IteratorRandom};
 
 use crate::core::{
-    node::{BehaviourNode, CompositeNodeInfo, NodeRef},
+    node::NodeRef,
     registrar::BehaviourNodeRegistrarAppExt,
     spawn::SpawnTaskExt,
     task::{ChildTaskFinished, TaskStarted, TaskStatus},
@@ -51,17 +52,11 @@ pub enum OneOfPolicy {
 ///
 /// **Note**: `OneOfNode` simply uses [rand](https://github.com/rust-random/rand) to choose
 /// one of its children to run.
-#[derive(Debug, Default, Reflect, Clone)]
+#[derive(Debug, Default, Reflect, Clone, BehaviourNode)]
+#[behaviour_node(info = composite, task = ())]
 pub struct OneOfNode {
     /// Policy used to determine what child to run.
     pub policy: OneOfPolicy,
-}
-
-impl BehaviourNode for OneOfNode {
-    type Info<'a> = CompositeNodeInfo<'a>;
-    type Task = ();
-
-    fn build_task(&self) -> Self::Task { Self::Task::default() }
 }
 
 impl OneOfNode {

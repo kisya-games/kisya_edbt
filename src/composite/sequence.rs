@@ -1,9 +1,10 @@
 //! [`SequenceNode`] and its structures.
 
 use bevy::prelude::*;
+use kisya_edbt_derive::BehaviourNode;
 
 use crate::core::{
-    node::{BehaviourNode, CompositeNodeInfo, NodeRef},
+    node::NodeRef,
     query::{TaskMut, TaskRef},
     registrar::BehaviourNodeRegistrarAppExt,
     spawn::SpawnTaskExt,
@@ -31,15 +32,9 @@ impl Plugin for SequenceNodePlugin {
 /// - If there are no nodes anymore to run, *SequenceNode* return
 ///   [`TaskStatus::Success`].
 /// - Otherwise, it will be [`TaskStatus::Running`].
-#[derive(Debug, Default, Reflect, Clone, Copy)]
+#[derive(Debug, Default, Reflect, Clone, Copy, BehaviourNode)]
+#[behaviour_node(info = composite, task = SequenceTask)]
 pub struct SequenceNode;
-
-impl BehaviourNode for SequenceNode {
-    type Info<'a> = CompositeNodeInfo<'a>;
-    type Task = SequenceTask;
-
-    fn build_task(&self) -> Self::Task { Self::Task::default() }
-}
 
 /// Task for [`SequenceNode`].
 #[derive(Default, Reflect)]

@@ -3,9 +3,10 @@
 use std::borrow::Cow;
 
 use bevy::prelude::*;
+use kisya_edbt_derive::BehaviourNode;
 
 use crate::core::{
-    node::{BehaviourNode, LeafNodeInfo, NodeRef},
+    node::NodeRef,
     registrar::BehaviourNodeRegistrarAppExt,
     task::{TaskStarted, TaskStatus},
 };
@@ -38,7 +39,8 @@ pub enum LogLevel {
 }
 
 /// Node that will log a message and return [`TaskStatus::Success`].
-#[derive(Debug, Reflect, Clone, Default)]
+#[derive(Debug, Reflect, Clone, Default, BehaviourNode)]
+#[behaviour_node(info = leaf, task = ())]
 pub struct LogNode {
     /// Message to be logged.
     pub message: Cow<'static, str>,
@@ -71,13 +73,6 @@ impl LogNode {
     pub fn error(message: impl Into<Cow<'static, str>>) -> Self {
         Self { message: message.into(), level: LogLevel::Error }
     }
-}
-
-impl BehaviourNode for LogNode {
-    type Info<'a> = LeafNodeInfo<'a>;
-    type Task = ();
-
-    fn build_task(&self) -> Self::Task { () }
 }
 
 fn on_log_setup_hook(

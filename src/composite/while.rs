@@ -1,19 +1,15 @@
 //! [`WhileNode`] and its structures.
 
-use std::borrow::Cow;
-
 use bevy::prelude::*;
+use kisya_edbt_derive::BehaviourNode;
 use thiserror::Error;
 
-use crate::{
-    core::{
-        node::{BehaviourNode, NodeRef, NodeValidationError, TreeNodeId},
-        query::TaskMut,
-        registrar::BehaviourNodeRegistrarAppExt,
-        spawn::SpawnTaskExt,
-        task::{ChildTaskFinished, TaskStatus},
-    },
-    prelude::{BehaviourNodeInfo, BehaviourTree},
+use crate::core::{
+    node::{NodeRef, TreeNodeId},
+    query::TaskMut,
+    registrar::BehaviourNodeRegistrarAppExt,
+    spawn::SpawnTaskExt,
+    task::{ChildTaskFinished, TaskStatus},
 };
 
 /// Plugin for [`WhileNode`] and [`WhileTask`].
@@ -38,18 +34,15 @@ impl Plugin for WhileNodePlugin {
 ///
 /// If condition at some point return different status that is required, then
 /// *WhileNode* returns [`TaskStatus::Success`].
-#[derive(Debug, Default, Reflect, Clone, Copy)]
+#[derive(Debug, Default, Reflect, Clone, Copy, BehaviourNode)]
+#[behaviour_node(
+    info = slots(header(name = "Loop Header"), body(name = "Loop Body")),
+    task = WhileTask,
+)]
 pub struct WhileNode {
     /// Status that this node will use to determine if it should continue or
     /// halt.
     pub status: TaskStatus,
-}
-
-impl BehaviourNode for WhileNode {
-    type Info<'a> = WhileNodeInfo<'a>;
-    type Task = WhileTask;
-
-    fn build_task(&self) -> Self::Task { Self::Task::default() }
 }
 
 impl WhileNode {
@@ -109,7 +102,7 @@ fn while_node_system(
                 WhileTaskState::Initial => {
                     let condition_node_id = node
                         .info()
-                        .get_child(0)
+                        .header()
                         .ok_or_else(|| WhileTaskError::NoConditionChild(task.actor()))?;
 
                     cmd.entity(task.entity()).spawn_task(condition_node_id);
@@ -118,7 +111,7 @@ fn while_node_system(
                 WhileTaskState::ActionRun { action_node_id } => {
                     let condition_node_id = node
                         .info()
-                        .get_child(0)
+                        .header()
                         .ok_or_else(|| WhileTaskError::NoConditionChild(task.actor()))?;
 
                     cmd.entity(task.entity()).spawn_task(condition_node_id);
@@ -155,7 +148,7 @@ fn on_while_child_task_finished_hook(
                 if event.child_status == node.status {
                     let action_node_id = node
                         .info()
-                        .get_child(1)
+                        .body()
                         .ok_or_else(|| WhileTaskError::NoActionChild(task.actor()))?;
 
                     cmd.entity(event.task).spawn_task(action_node_id);
@@ -194,49 +187,5 @@ fn on_while_child_task_finished_hook(
     if let Err(err) = result {
         cmd.entity(event.task).insert(TaskStatus::Failure);
         error!("Error while finishing a WhileTask child: {err}");
-    }
-}
-
-/// Info for [`WhileNode`].
-#[derive(Clone, Copy)]
-pub struct WhileNodeInfo<'a> {
-    id: TreeNodeId,
-    tree: &'a BehaviourTree,
-}
-
-impl<'a> BehaviourNodeInfo<'a> for WhileNodeInfo<'a> {
-    fn from_id_and_tree(id: TreeNodeId, tree: &'a BehaviourTree) -> Self { Self { id, tree } }
-
-    fn validate(&self) -> Result<(), NodeValidationError> {
-        if self.len() != 2 {
-            return Err(NodeValidationError::InvalidChildCount(self.len(), 2));
-        }
-
-        Ok(())
-    }
-
-    fn available_slots(&self) -> usize { 2 }
-
-    fn slot_name(&self, index: usize) -> Option<Cow<'static, str>> {
-        match index {
-            0 => Some(Cow::Borrowed("Loop Header")),
-            1 => Some(Cow::Borrowed("Loop Body")),
-            _ => None,
-        }
-    }
-}
-
-impl WhileNodeInfo<'_> {
-    /// Return size of available children nodes.
-    pub fn len(&self) -> usize { self.tree.get_children_len(self.id.node) }
-
-    /// Check if there are no children.
-    pub fn is_empty(&self) -> bool { self.len() == 0 }
-
-    /// Try to get a child node at `index`.
-    pub fn get_child(&self, index: usize) -> Option<TreeNodeId> {
-        self.tree
-            .get_child_id(self.id.node, index)
-            .map(|node| TreeNodeId { node, tree: self.id.tree })
     }
 }

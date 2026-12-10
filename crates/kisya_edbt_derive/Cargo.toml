@@ -1,0 +1,19 @@
+[package]
+name                 = "kisya_edbt_derive"
+description          = "Derive macros for kisya_edbt"
+readme               = "../../README.md"
+version.workspace    = true
+authors.workspace    = true
+edition.workspace    = true
+license.workspace    = true
+repository.workspace = true
+keywords.workspace   = true
+categories.workspace = true
+
+[lib]
+proc-macro = true
+
+[dependencies]
+proc-macro2 = { version = "1.0.107", default-features = false }
+quote       = { version = "1.0.47", default-features = false }
+venial      = { version = "0.6.1", default-features = false }

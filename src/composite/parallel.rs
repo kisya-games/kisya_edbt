@@ -1,9 +1,10 @@
 //! [`ParallelNode`] and its structures.
 
 use bevy::prelude::*;
+use kisya_edbt_derive::BehaviourNode;
 
 use crate::core::{
-    node::{BehaviourNode, CompositeNodeInfo, NodeRef},
+    node::{CompositeNodeInfo, NodeRef},
     query::TaskMut,
     registrar::BehaviourNodeRegistrarAppExt,
     spawn::SpawnTaskExt,
@@ -68,7 +69,8 @@ pub enum ParallelEvaluation {
 ///
 /// Rules for this node are simple: a certain amount of successes/failures or
 /// all of the child nodes must succeed or fail.
-#[derive(Debug, Default, Reflect, Clone, Copy)]
+#[derive(Debug, Default, Reflect, Clone, Copy, BehaviourNode)]
+#[behaviour_node(info = composite, task = ParallelTask)]
 pub struct ParallelNode {
     /// Policy for [`TaskStatus::Success`] of children nodes.
     pub success: ParallelPolicy,
@@ -77,13 +79,6 @@ pub struct ParallelNode {
     /// Whether children nodes can be reacted to before every one of them
     /// spawns.
     pub evaluation: ParallelEvaluation,
-}
-
-impl BehaviourNode for ParallelNode {
-    type Info<'a> = CompositeNodeInfo<'a>;
-    type Task = ParallelTask;
-
-    fn build_task(&self) -> Self::Task { Self::Task::default() }
 }
 
 impl ParallelNode {

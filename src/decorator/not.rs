@@ -1,9 +1,10 @@
 //! [`NotNode`] and its structures.
 
 use bevy::prelude::*;
+use kisya_edbt_derive::BehaviourNode;
 
 use crate::core::{
-    node::{BehaviourNode, DecoratorNodeInfo, NodeRef},
+    node::NodeRef,
     query::TaskRef,
     registrar::BehaviourNodeRegistrarAppExt,
     spawn::SpawnTaskExt,
@@ -23,15 +24,9 @@ impl Plugin for NotNodePlugin {
 }
 
 /// Simple node that will run its child and return negated status.
-#[derive(Debug, Default, Reflect, Clone, Copy)]
+#[derive(Debug, Default, Reflect, Clone, Copy, BehaviourNode)]
+#[behaviour_node(info = decorator, task = ())]
 pub struct NotNode;
-
-impl BehaviourNode for NotNode {
-    type Info<'a> = DecoratorNodeInfo<'a>;
-    type Task = ();
-
-    fn build_task(&self) -> Self::Task { Self::Task::default() }
-}
 
 fn on_not_setup_hook(
     event: On<TaskStarted<NotNode>>,

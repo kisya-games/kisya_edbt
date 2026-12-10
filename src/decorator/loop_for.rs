@@ -1,9 +1,10 @@
 //! [`LoopForNode`] and its structures.
 
 use bevy::prelude::*;
+use kisya_edbt_derive::BehaviourNode;
 
 use crate::core::{
-    node::{BehaviourNode, DecoratorNodeInfo, NodeRef},
+    node::NodeRef,
     query::TaskMut,
     registrar::BehaviourNodeRegistrarAppExt,
     spawn::SpawnTaskExt,
@@ -31,7 +32,8 @@ impl Plugin for LoopForNodePlugin {
 ///
 /// **Note**: *LoopForNode* reruns its child once per update so it won't stuck
 /// in a deadlock if a child node returns immidiatly.
-#[derive(Debug, Reflect, Clone, Copy)]
+#[derive(Debug, Reflect, Clone, Copy, BehaviourNode)]
+#[behaviour_node(info = decorator, task = LoopForTask)]
 pub struct LoopForNode {
     /// Number of successful child runs before this node finishes.
     pub iterations: u32,
@@ -39,13 +41,6 @@ pub struct LoopForNode {
 
 impl Default for LoopForNode {
     fn default() -> Self { Self { iterations: 1 } }
-}
-
-impl BehaviourNode for LoopForNode {
-    type Info<'a> = DecoratorNodeInfo<'a>;
-    type Task = LoopForTask;
-
-    fn build_task(&self) -> Self::Task { Self::Task::default() }
 }
 
 impl LoopForNode {

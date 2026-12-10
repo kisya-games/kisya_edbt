@@ -1,10 +1,11 @@
 //! [`SubtreeNode`] and related structs.
 
 use bevy::prelude::*;
+use kisya_edbt_derive::BehaviourNode;
 
 use crate::{
     core::{
-        node::{BehaviourNode, LeafNodeInfo, NodeRef, TreeNodeId},
+        node::{NodeRef, TreeNodeId},
         registrar::BehaviourNodeRegistrarAppExt,
         task::{ChildTaskFinished, TaskStarted, TaskStatus},
         tree::BehaviourTree,
@@ -35,7 +36,8 @@ impl Plugin for SubtreeNodePlugin {
 /// directly or through other subtrees, never finishes loading.
 ///
 /// [`LoadedWithDependencies`]: bevy::asset::AssetEvent::LoadedWithDependencies
-#[derive(Debug, Default, Reflect, Clone)]
+#[derive(Debug, Default, Reflect, Clone, BehaviourNode)]
+#[behaviour_node(info = leaf, task = ())]
 pub struct SubtreeNode {
     /// Source of a subtree to run.
     pub source: Handle<BehaviourTree>,
@@ -44,13 +46,6 @@ pub struct SubtreeNode {
 impl SubtreeNode {
     /// Create a new [`SubtreeNode`] from a tree handle.
     pub fn new(handle: Handle<BehaviourTree>) -> Self { Self { source: handle } }
-}
-
-impl BehaviourNode for SubtreeNode {
-    type Info<'a> = LeafNodeInfo<'a>;
-    type Task = ();
-
-    fn build_task(&self) -> Self::Task { () }
 }
 
 fn on_subtree_setup_hook(

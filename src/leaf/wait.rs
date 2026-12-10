@@ -1,13 +1,9 @@
 //! [`WaitNode`] and related structs.
 
 use bevy::prelude::*;
+use kisya_edbt_derive::BehaviourNode;
 
-use crate::core::{
-    node::{BehaviourNode, LeafNodeInfo},
-    query::TaskMut,
-    registrar::BehaviourNodeRegistrarAppExt,
-    task::TaskStatus,
-};
+use crate::core::{query::TaskMut, registrar::BehaviourNodeRegistrarAppExt, task::TaskStatus};
 
 /// Plugin for [`WaitNode`].
 pub struct WaitNodePlugin;
@@ -30,7 +26,8 @@ pub enum WaitMode {
 
 /// Node that returns [`TaskStatus::Success`] once a wait elapses,
 /// [`TaskStatus::Running`] until then.
-#[derive(Debug, Reflect, Clone, Copy)]
+#[derive(Debug, Reflect, Clone, Copy, BehaviourNode)]
+#[behaviour_node(info = leaf, task = WaitTask, build_task)]
 pub struct WaitNode {
     /// Mode in which this node will wait.
     pub mode: WaitMode,
@@ -48,11 +45,8 @@ impl Default for WaitNode {
     fn default() -> Self { Self::frames(1) }
 }
 
-impl BehaviourNode for WaitNode {
-    type Info<'a> = LeafNodeInfo<'a>;
-    type Task = WaitTask;
-
-    fn build_task(&self) -> Self::Task {
+impl WaitNode {
+    fn build_task(&self) -> WaitTask {
         match self.mode {
             WaitMode::Time(duration) => {
                 WaitTask::Time(Timer::from_seconds(duration, TimerMode::Once))

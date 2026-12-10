@@ -3732,12 +3732,22 @@ dependencies = [
  "egui-phosphor",
  "indextree",
  "itertools 0.14.0",
+ "kisya_edbt_derive",
  "rand 0.8.3",
  "ron 0.11.0",
  "serde",
  "smallvec",
  "strum",
  "thiserror 2.0.20",
+]
+
+[[package]]
+name = "kisya_edbt_derive"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "venial",
 ]
 
 [[package]]
@@ -6072,6 +6082,16 @@ dependencies = [
  "glifo",
  "hashbrown 0.17.1",
  "vello_common",
+]
+
+[[package]]
+name = "venial"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9a42528baceab6c7784446df2a10f4185078c39bf73dc614f154353f1a6b1229"
+dependencies = [
+ "proc-macro2",
+ "quote",
 ]
 
 [[package]]

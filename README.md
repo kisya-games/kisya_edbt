@@ -35,7 +35,7 @@ https://github.com/user-attachments/assets/426e94e4-9707-45c0-ae87-673f9652529c
 - [ ] Better performance
 - [ ] More common nodes from Game AI Pro
 - [ ] Jackdaw-based tooling instead of custom egui ? Maybe ?
-- [ ] `kisya_edbt_derive` to generate tasks/node info
+- [x] `kisya_edbt_derive` to generate tasks/node info
 - [ ] `Behaviour` and task tree serialization
 
 ## Usage
@@ -72,7 +72,7 @@ fn setup_system(
 
 Of course, you can create your own nodes. Those are split into a type that implements `BehaviourNode` and its associated task.
 `BehaviourNode` is the static part of the node -- shared across all tasks. Tasks are the actual workhorses, driving behaviour.
-To learn more, see how builtin nodes are implemented.
+`BehaviourNode` can be derived with `#[behaviour_node(info = ..., task = ...)]`, which is what the example below does. To learn more, see how builtin nodes are implemented.
 
 ```rust
 use bevy::prelude::*;
@@ -85,15 +85,10 @@ fn main() {
     app.run();
 }
 
-#[derive(Reflect, Default)]
+#[derive(Reflect, Default, BehaviourNode)]
+#[behaviour_node(info = leaf, task = ())]
 struct MoveNode {
     velocity: Vec3
-}
-
-impl BehaviourNode for MoveNode {
-    type Info<'a> = LeafNodeInfo<'a>;
-    type Task = ();
-    fn build_task(&self) -> Self::Task { default() }
 }
 
 fn move_node_system(
@@ -111,6 +106,19 @@ fn move_node_system(
         transform.translation += node.velocity * time.delta();
     }
 }
+```
+
+Nodes with a fixed set of children can list them as slots, and get named accessors and validation for free:
+
+```rust
+#[derive(Reflect, Default, BehaviourNode)]
+#[behaviour_node(
+    info = slots(condition(name = "Guard"), action, fallback(optional)),
+    task = (),
+)]
+struct GuardNode;
+
+// Generates `GuardNodeInfo`: node.info().condition(), node.info().fallback(), ...
 ```
 
 ## Performance

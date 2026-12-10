@@ -119,7 +119,8 @@ impl Canvas {
 }
 
 /// Leaf node: move the turtle forward `steps` discrete steps along its heading.
-#[derive(Reflect, Default, Clone, Copy)]
+#[derive(Reflect, Default, Clone, Copy, BehaviourNode)]
+#[behaviour_node(info = leaf, task = ForwardTask, build_task)]
 struct ForwardNode {
     steps: u8,
 }
@@ -135,11 +136,8 @@ struct ForwardTask {
     timer: Timer,
 }
 
-impl BehaviourNode for ForwardNode {
-    type Info<'a> = LeafNodeInfo<'a>;
-    type Task = ForwardTask;
-
-    fn build_task(&self) -> Self::Task {
+impl ForwardNode {
+    fn build_task(&self) -> ForwardTask {
         ForwardTask {
             remaining: self.steps,
             timer: Timer::from_seconds(STEP_INTERVAL, TimerMode::Repeating),
@@ -149,7 +147,8 @@ impl BehaviourNode for ForwardNode {
 
 /// Leaf node: turn the turtle in place by `degrees` (positive is
 /// counterclockwise).
-#[derive(Reflect, Default, Clone, Copy)]
+#[derive(Reflect, Default, Clone, Copy, BehaviourNode)]
+#[behaviour_node(info = leaf, task = RotateTask, build_task)]
 struct RotateNode {
     degrees: f32,
 }
@@ -164,15 +163,13 @@ struct RotateTask {
     remaining: f32,
 }
 
-impl BehaviourNode for RotateNode {
-    type Info<'a> = LeafNodeInfo<'a>;
-    type Task = RotateTask;
-
-    fn build_task(&self) -> Self::Task { RotateTask { remaining: self.degrees.to_radians() } }
+impl RotateNode {
+    fn build_task(&self) -> RotateTask { RotateTask { remaining: self.degrees.to_radians() } }
 }
 
 /// Leaf node: raise or lower the pen, deciding whether motion leaves a trail.
-#[derive(Reflect, Default, Clone, Copy)]
+#[derive(Reflect, Default, Clone, Copy, BehaviourNode)]
+#[behaviour_node(info = leaf, task = ())]
 struct PenNode {
     down: bool,
 }
@@ -181,13 +178,6 @@ impl PenNode {
     fn down() -> Self { Self { down: true } }
 
     fn up() -> Self { Self { down: false } }
-}
-
-impl BehaviourNode for PenNode {
-    type Info<'a> = LeafNodeInfo<'a>;
-    type Task = ();
-
-    fn build_task(&self) -> Self::Task {}
 }
 
 fn setup_system(

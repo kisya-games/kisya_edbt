@@ -1,9 +1,10 @@
 //! [`ConstNode`] and related structs.
 
 use bevy::prelude::*;
+use kisya_edbt_derive::BehaviourNode;
 
 use crate::core::{
-    node::{BehaviourNode, LeafNodeInfo, NodeRef},
+    node::NodeRef,
     registrar::BehaviourNodeRegistrarAppExt,
     task::{TaskStarted, TaskStatus},
 };
@@ -18,7 +19,8 @@ impl Plugin for ConstNodePlugin {
 }
 
 /// Node that finishes immediately with a fixed status and no side effects.
-#[derive(Debug, Reflect, Clone, Copy)]
+#[derive(Debug, Reflect, Clone, Copy, BehaviourNode)]
+#[behaviour_node(info = leaf, task = ())]
 pub struct ConstNode {
     /// Status this node finishes with.
     pub status: TaskStatus,
@@ -34,13 +36,6 @@ impl ConstNode {
 
     /// Create a node that immediately fails.
     pub fn failure() -> Self { Self { status: TaskStatus::Failure } }
-}
-
-impl BehaviourNode for ConstNode {
-    type Info<'a> = LeafNodeInfo<'a>;
-    type Task = ();
-
-    fn build_task(&self) -> Self::Task {}
 }
 
 fn on_const_setup_hook(

@@ -119,21 +119,16 @@
 //! ```
 //! # use kisya_edbt::prelude::*;
 //! # use bevy::prelude::*;
-//! #[derive(Reflect, Default)]
+//! // Same as `impl BehaviourNode for TalkNode` with `LeafNodeInfo` and `TalkTask`.
+//! #[derive(Reflect, Default, BehaviourNode)]
+//! #[behaviour_node(info = leaf, task = TalkTask)]
 //! struct TalkNode {
 //!     msg: String,
 //!     words_per_say: usize,
 //! };
-//! #[derive(Reflect)]
+//! #[derive(Reflect, Default)]
 //! struct TalkTask {
 //!     spoken_times: usize,
-//! }
-//!
-//! impl BehaviourNode for TalkNode {
-//!     type Info<'a> = LeafNodeInfo<'a>;
-//!     type Task = TalkTask;
-//!
-//!     fn build_task(&self) -> Self::Task { Self::Task { spoken_times: 0 } }
 //! }
 //!
 //! fn talk_node_system(
@@ -211,6 +206,9 @@
 
 #![warn(missing_docs)]
 
+// Lets derive macros refer to `::kisya_edbt` inside this crate too.
+extern crate self as kisya_edbt;
+
 pub mod composite;
 pub mod core;
 pub mod decorator;
@@ -220,9 +218,12 @@ pub mod leaf;
 pub mod egui;
 
 use bevy::app::{PluginGroup, PluginGroupBuilder};
+pub use kisya_edbt_derive::BehaviourNode;
 
 /// Common structs and traits exported.
 pub mod prelude {
+    pub use kisya_edbt_derive::BehaviourNode;
+
     pub use crate::{
         BehaviourPlugins, behaviour_tree,
         composite::*,
@@ -230,7 +231,7 @@ pub mod prelude {
             Behaviour, BehaviourTreeNodeLibrary, DisabledBehaviour,
             node::{
                 BehaviourNode, BehaviourNodeInfo, CompositeNodeInfo, DecoratorNodeInfo,
-                LeafNodeInfo, NodeId, NodeRef,
+                LeafNodeInfo, NodeId, NodeRef, TreeNodeId,
             },
             query::{TaskMut, TaskRef},
             registrar::{BehaviourNodeAppRegistrar, BehaviourNodeRegistrarAppExt},

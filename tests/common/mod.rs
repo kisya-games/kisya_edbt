@@ -144,7 +144,7 @@ impl Plugin for ProbeNodePlugin {
 }
 
 fn on_probe_setup_hook(
-    event: On<TaskAdded, TaskWorker<ProbeNode>>,
+    event: On<TaskAdded<TaskWorker<ProbeNode>>>,
     mut commands: Commands,
     mut log: ResMut<Lifecycle>,
     mut query: Query<(&mut TaskWorker<ProbeNode>, NodeRef<ProbeNode>)>,
@@ -191,7 +191,7 @@ fn probe_node_system(
 }
 
 fn record_finished_hook(
-    event: On<TaskFinished>,
+    event: On<TaskFinishedEvent>,
     q_name: Query<&Name>,
     q_node_source: Query<&TaskInfo>,
     trees: Res<Assets<BehaviourTree>>,

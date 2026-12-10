@@ -151,7 +151,7 @@ pub struct ParallelTask {
 }
 
 fn on_parallel_setup_hook(
-    event: On<TaskAdded, TaskWorker<ParallelNode>>,
+    event: On<TaskAdded<TaskWorker<ParallelNode>>>,
     mut cmd: Commands,
     mut q_task: Query<(TaskMut<ParallelNode>, NodeRef<ParallelNode>)>,
 ) {
@@ -172,7 +172,7 @@ fn on_parallel_setup_hook(
 }
 
 fn on_parallel_child_task_spawned_hook(
-    event: On<ChildTaskSpawned, TaskWorker<ParallelNode>>,
+    event: On<ChildTaskSpawned<TaskWorker<ParallelNode>>>,
     mut cmd: Commands,
     mut q_task: Query<(TaskMut<ParallelNode>, NodeRef<ParallelNode>)>,
 ) {
@@ -201,7 +201,7 @@ fn on_parallel_child_task_spawned_hook(
 }
 
 fn on_parallel_child_task_finished_hook(
-    event: On<ChildTaskFinished, TaskWorker<ParallelNode>>,
+    event: On<ChildTaskFinished<TaskWorker<ParallelNode>>>,
     mut cmd: Commands,
     mut q_task: Query<(TaskMut<ParallelNode>, NodeRef<ParallelNode>)>,
 ) {

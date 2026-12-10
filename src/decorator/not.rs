@@ -34,7 +34,7 @@ impl BehaviourNode for NotNode {
 }
 
 fn on_not_setup_hook(
-    event: On<TaskAdded, TaskWorker<NotNode>>,
+    event: On<TaskAdded<TaskWorker<NotNode>>>,
     mut cmd: Commands,
     q_task: Query<(TaskRef<NotNode>, NodeRef<NotNode>)>,
 ) {
@@ -50,7 +50,7 @@ fn on_not_setup_hook(
 }
 
 fn on_not_child_task_finished_hook(
-    event: On<ChildTaskFinished, TaskWorker<NotNode>>,
+    event: On<ChildTaskFinished<TaskWorker<NotNode>>>,
     mut cmd: Commands,
 ) {
     let status = match event.child_status {

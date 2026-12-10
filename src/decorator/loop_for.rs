@@ -86,7 +86,7 @@ fn loop_for_node_system(
 }
 
 fn on_loop_for_child_task_finished_hook(
-    event: On<ChildTaskFinished, TaskWorker<LoopForNode>>,
+    event: On<ChildTaskFinished<TaskWorker<LoopForNode>>>,
     mut cmd: Commands,
     mut q_task: Query<TaskMut<LoopForNode>>,
 ) {

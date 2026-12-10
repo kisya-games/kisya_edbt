@@ -139,7 +139,7 @@ fn while_node_system(
 }
 
 fn on_while_child_task_finished_hook(
-    event: On<ChildTaskFinished, TaskWorker<WhileNode>>,
+    event: On<ChildTaskFinished<TaskWorker<WhileNode>>>,
     mut cmd: Commands,
     mut q_task: Query<(TaskMut<WhileNode>, NodeRef<WhileNode>)>,
 ) {

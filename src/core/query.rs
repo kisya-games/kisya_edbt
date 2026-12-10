@@ -90,6 +90,8 @@ unsafe impl<'a, N: BehaviourNode> WorldQuery for NodeRef<'a, N> {
 
     const IS_DENSE: bool = <&'static TaskInfo as WorldQuery>::IS_DENSE;
 
+    fn update_archetypes(_state: &mut Self::State, _world: UnsafeWorldCell) {}
+
     fn shrink_fetch<'wlong: 'wshort, 'wshort>(fetch: Self::Fetch<'wlong>) -> Self::Fetch<'wshort> {
         NodeRefFetch {
             node_source: <&TaskInfo as WorldQuery>::shrink_fetch(fetch.node_source),
@@ -104,13 +106,13 @@ unsafe impl<'a, N: BehaviourNode> WorldQuery for NodeRef<'a, N> {
         this_run: Tick,
     ) -> Self::Fetch<'w> {
         NodeRefFetch {
-            // SAFETY: caller upholds `init_fetch`'s contract, which covers the component access
-            // delegated to `&TaskInfo` below.
+            // SAFETY: caller upholds `init_fetch`'s contract, which covers the
+            // component access delegated to `&TaskInfo` below.
             node_source: unsafe {
                 <&TaskInfo as WorldQuery>::init_fetch(world, &state.node_source, last_run, this_run)
             },
-            // SAFETY: the resource read is declared in `init_nested_access`, which the caller must
-            // have already run against this `world`.
+            // SAFETY: the resource read is declared in `init_nested_access`,
+            // which the caller must have already run against this `world`.
             trees: unsafe { world.get_resource::<Assets<BehaviourTree>>() }
                 .expect("Assets<BehaviourTree> resource missing"),
         }
@@ -321,6 +323,8 @@ unsafe impl<'a, N: BehaviourNode> WorldQuery for TaskRef<'a, N> {
 
     const IS_DENSE: bool = <TaskRefTuple<'static, N> as WorldQuery>::IS_DENSE;
 
+    fn update_archetypes(_state: &mut Self::State, _world: UnsafeWorldCell) {}
+
     fn shrink_fetch<'wlong: 'wshort, 'wshort>(fetch: Self::Fetch<'wlong>) -> Self::Fetch<'wshort> {
         <TaskRefTuple<N> as WorldQuery>::shrink_fetch(fetch)
     }
@@ -439,6 +443,8 @@ unsafe impl<'a, N: BehaviourNode> WorldQuery for TaskMut<'a, N> {
     type State = TaskViewState<N>;
 
     const IS_DENSE: bool = <TaskMutTuple<'static, N> as WorldQuery>::IS_DENSE;
+
+    fn update_archetypes(_state: &mut Self::State, _world: UnsafeWorldCell) {}
 
     fn shrink_fetch<'wlong: 'wshort, 'wshort>(fetch: Self::Fetch<'wlong>) -> Self::Fetch<'wshort> {
         <TaskMutTuple<N> as WorldQuery>::shrink_fetch(fetch)

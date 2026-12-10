@@ -8,11 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `TaskFinishedEvent`, `ChildTaskFinishedEvent` and `ChildTaskSpawnedEvent` events, with
+  `TaskFinished<B>`, `ChildTaskFinished<B>` and `ChildTaskSpawned<B>` as their `EventPattern`s.
 - `TaskAdded` type-alias for `Insert` event entity (used to be just `Add`). Used for
   setup hooks.
 - `BehaviourSystems` set to order systems around the behaviour runner.
 
 ### Changed
+- Bevy 0.20. Observers are now typed as `On<TaskAdded<TaskWorker<N>>>` instead of
+  `On<TaskAdded, TaskWorker<N>>`, same for the other task events.
 - `BehaviourRunnerCycles` now tracks spawned task entities and check them upon deciding
   whether or not to rerun a new cycle. This results in a 10-40% speedup all across the benchmark.
 - `SleepingTask` is not an enum, which allows `TaskRef`/`TaskMut` `IS_ARCHETYPAL` to be `false`.

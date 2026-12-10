@@ -17,25 +17,25 @@ egui    = ["dep:bevy-inspector-egui", "dep:bevy_egui", "dep:egui-phosphor"]
 random  = ["dep:rand"]
 
 [dependencies]
-bevy = { version = "0.19.1", default-features = false, features = [
+bevy = { version = "0.20.1", default-features = false, features = [
   "bevy_asset",
   "bevy_log",
 ] }
-bevy-inspector-egui = { version = "0.37", default-features = false, optional = true }
+bevy-inspector-egui = { version = "0.38", default-features = false, optional = true }
 
 # egui
-bevy_egui = { version = "0.42", default-features = false, optional = true, features = [
+bevy_egui = { version = "0.43", default-features = false, optional = true, features = [
   "manage_clipboard",
   "open_url",
   "render",
 ] }
-egui-phosphor = { version = "0.13.0", default-features = false, optional = true, features = [
+egui-phosphor = { version = "0.14.0", default-features = false, optional = true, features = [
   "regular",
 ] }
 
 anyhow = { version = "1.0.104", default-features = false }
 indextree = { version = "4.8.1", default-features = false }
-itertools = { version = "0.14.0", default-features = false }
+itertools = { version = "0.14.0", default-features = false, features = ["use_alloc"] }
 rand = { version = "=0.8.3", default-features = false, optional = true, features = [
   "std",
   "std_rng",
@@ -54,7 +54,7 @@ criterion = { version = "0.7", default-features = false, features = [
   "html_reports",
   "plotters",
 ] }
-bevy = { version = "0.19.1", default-features = false, features = [
+bevy = { version = "0.20.1", default-features = false, features = [
   "2d",
   "bevy_feathers",
   "std",
@@ -78,8 +78,3 @@ debug-assertions = false
 [profile.release]
 codegen-units = 1
 
-[patch.crates-io]
-# https://github.com/amPerl/egui-phosphor/pull/44
-egui-phosphor = { git = "https://github.com/UnknownSuperficialNight/egui-phosphor", branch = "main" }
-# https://github.com/jakobhellermann/bevy-inspector-egui/pull/323
-"bevy-inspector-egui" = { git = "https://github.com/kisya-games/bevy-inspector-egui", branch = "egui-0.36" }

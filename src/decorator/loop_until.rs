@@ -80,7 +80,7 @@ fn loop_until_node_system(
 }
 
 fn on_loop_until_child_task_finished_hook(
-    event: On<ChildTaskFinished, TaskWorker<LoopUntilNode>>,
+    event: On<ChildTaskFinished<TaskWorker<LoopUntilNode>>>,
     mut cmd: Commands,
     mut q_task: Query<(TaskMut<LoopUntilNode>, NodeRef<LoopUntilNode>)>,
 ) {

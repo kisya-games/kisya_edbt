@@ -44,7 +44,7 @@ impl BehaviourNode for ConstNode {
 }
 
 fn on_const_setup_hook(
-    event: On<TaskAdded, TaskWorker<ConstNode>>,
+    event: On<TaskAdded<TaskWorker<ConstNode>>>,
     mut cmd: Commands,
     q_task: Query<NodeRef<ConstNode>>,
 ) {

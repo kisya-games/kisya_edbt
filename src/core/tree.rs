@@ -68,7 +68,9 @@ use std::{
 use bevy::{
     asset::{AssetLoader, LoadContext, io::Reader},
     prelude::*,
-    reflect::{FromType, Reflect, ReflectFromReflect, TypePath, TypeRegistry, TypeRegistryArc},
+    reflect::{
+        CreateTypeData, Reflect, ReflectFromReflect, TypePath, TypeRegistry, TypeRegistryArc,
+    },
 };
 use itertools::Itertools;
 use serde::de::DeserializeSeed;
@@ -517,8 +519,8 @@ impl ReflectDynamicNode {
     }
 }
 
-impl<N: BehaviourNode> FromType<N> for ReflectDynamicNode {
-    fn from_type() -> Self {
+impl<N: BehaviourNode> CreateTypeData<N> for ReflectDynamicNode {
+    fn create_type_data(_: ()) -> Self {
         Self {
             validate_fn: validate_node::<N>,
             available_slots_fn: available_slots::<N>,

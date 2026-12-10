@@ -60,7 +60,7 @@ impl OneOfNode {
 }
 
 fn on_one_of_setup_hook(
-    event: On<TaskAdded, TaskWorker<OneOfNode>>,
+    event: On<TaskAdded<TaskWorker<OneOfNode>>>,
     mut cmd: Commands,
     q_task: Query<NodeRef<OneOfNode>>,
 ) {
@@ -89,7 +89,7 @@ fn on_one_of_setup_hook(
 }
 
 fn on_one_of_child_task_finished_hook(
-    event: On<ChildTaskFinished, TaskWorker<OneOfNode>>,
+    event: On<ChildTaskFinished<TaskWorker<OneOfNode>>>,
     mut cmd: Commands,
 ) {
     cmd.entity(event.task).insert(event.child_status);

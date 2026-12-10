@@ -23,7 +23,9 @@ use bevy::{
     },
     gizmos::config::GizmoLineConfig,
     prelude::*,
-    ui_widgets::{Activate, SliderPrecision, SliderStep, ValueChange, slider_self_update},
+    ui_widgets::{
+        Activate, SliderPrecision, SliderStep, SliderValue, ValueChange, slider_self_update,
+    },
     window::WindowResized,
 };
 use bevy_egui::{
@@ -213,7 +215,7 @@ fn setup_system(
     let turtle_camera = commands.spawn(Camera2d).id();
     commands.spawn((Camera2d, Camera { order: 1, ..default() }, PrimaryEguiContext));
 
-    commands.spawn_scene_list(bsn_list![@Canvas, @Turtle]);
+    commands.spawn_scene_list(bsn_list! { @Canvas -- @Turtle });
     commands.spawn_scene(controls_ui()).insert(UiTargetCamera(turtle_camera));
 }
 
@@ -303,7 +305,7 @@ fn rotate_node_system(
 }
 
 fn on_pen_setup_hook(
-    event: On<TaskAdded, TaskWorker<PenNode>>,
+    event: On<TaskAdded<TaskWorker<PenNode>>>,
     mut cmd: Commands,
     q_task: Query<(TaskRef<PenNode>, NodeRef<PenNode>)>,
     mut q_turtle: Query<&mut Turtle>,
@@ -316,7 +318,7 @@ fn on_pen_setup_hook(
 }
 
 fn on_turtle_done_hook(
-    event: On<Remove, Behaviour>,
+    event: On<Remove<Behaviour>>,
     mut cmd: Commands,
     mut gizmos: ResMut<Assets<GizmoAsset>>,
     canvas: Single<&Gizmo, With<Canvas>>,
@@ -338,7 +340,7 @@ fn controls_ui() -> impl Scene {
             flex_direction: FlexDirection::Row,
             justify_content: JustifyContent::Center,
         }
-        Children [(
+        Children [
             Node {
                 flex_direction: FlexDirection::Row,
                 align_items: AlignItems::Center,
@@ -348,18 +350,18 @@ fn controls_ui() -> impl Scene {
             }
             ThemeBackgroundColor(tokens::WINDOW_BG)
             Children [
-                (Text("Speed") ThemedText),
-                (
+                Text("Speed") ThemedText
+                --
                     Node { width: px(220) }
-                    @FeathersSlider { @value: 1.0, @min: 0.0, @max: {SPEED_MAX} }
+                    @FeathersSlider { @min: 0.0, @max: {SPEED_MAX} }
+                    SliderValue(1.0)
                     SliderStep(0.1)
                     SliderPrecision(1)
                     on(slider_self_update)
                     on(|change: On<ValueChange<f32>>, mut time: ResMut<Time<Virtual>>| {
                         time.set_relative_speed(change.value.max(0.0));
                     })
-                ),
-                (
+                --
                     @FeathersButton {
                         @caption: bsn! { Text("Respawn") ThemedText },
                         @variant: {ButtonVariant::Primary}
@@ -371,14 +373,13 @@ fn controls_ui() -> impl Scene {
                             commands.entity(entity).remove::<Behaviour>();
                         }
                     })
-                )
             ]
-        )]
+        ]
     }
 }
 
 fn on_egui_context_added_hook(
-    event: On<Add, EguiContext>,
+    event: On<Add<EguiContext>>,
     mut q_ctx: Query<&mut EguiContext>,
 ) -> Result<()> {
     let mut ctx = q_ctx.get_mut(event.entity)?;

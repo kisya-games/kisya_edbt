@@ -49,7 +49,7 @@ pub struct SequenceTask {
 }
 
 fn on_sequence_setup_hook(
-    event: On<TaskAdded, TaskWorker<SequenceNode>>,
+    event: On<TaskAdded<TaskWorker<SequenceNode>>>,
     mut cmd: Commands,
     q_task: Query<(TaskRef<SequenceNode>, NodeRef<SequenceNode>)>,
 ) {
@@ -68,7 +68,7 @@ fn on_sequence_setup_hook(
 }
 
 fn on_sequence_child_task_finished_hook(
-    event: On<ChildTaskFinished, TaskWorker<SequenceNode>>,
+    event: On<ChildTaskFinished<TaskWorker<SequenceNode>>>,
     mut cmd: Commands,
     mut q_task: Query<(TaskMut<SequenceNode>, NodeRef<SequenceNode>)>,
 ) {

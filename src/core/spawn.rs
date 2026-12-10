@@ -6,14 +6,16 @@ use bevy::{
         system::{EntityCommand, EntityCommands},
     },
     prelude::*,
-    reflect::FromType,
+    reflect::CreateTypeData,
 };
 use thiserror::Error;
 
 use crate::core::{
     node::{BehaviourNode, TreeNodeId},
     runner::BehaviourRunnerCycles,
-    task::{ChildTaskSpawned, SleepingTask, TaskChildOf, TaskInfo, TaskOf, TaskStatus, TaskWorker},
+    task::{
+        ChildTaskSpawnedEvent, SleepingTask, TaskChildOf, TaskInfo, TaskOf, TaskStatus, TaskWorker,
+    },
     tree::BehaviourTree,
 };
 
@@ -157,8 +159,8 @@ impl EntityCommand for SpawnTask {
 
         let mut spawned = smallvec::SmallVec::<[Entity; 2]>::new();
         for (task_entity, tree_node_id) in self.payload {
-            // A source can finish and despawn partway through spawning its batch of
-            // children; don't spawn a child against a dead source.
+            // A source can finish and despawn partway through spawning its
+            // batch of children; don't spawn a child against a dead source.
             if self.parent.is_some_and(|parent| world.get_entity(parent).is_err()) {
                 break;
             }
@@ -185,8 +187,8 @@ pub(crate) struct DynamicNodeSpawner {
     spawn: fn(&mut World, Entity, Entity, Option<Entity>, TreeNodeId) -> Result<()>,
 }
 
-impl<N: BehaviourNode> FromType<N> for DynamicNodeSpawner {
-    fn from_type() -> Self { Self { spawn: spawn_task::<N> } }
+impl<N: BehaviourNode> CreateTypeData<N> for DynamicNodeSpawner {
+    fn create_type_data(_: ()) -> Self { Self { spawn: spawn_task::<N> } }
 }
 
 fn spawn_task<N: BehaviourNode>(
@@ -245,7 +247,7 @@ fn spawn_task<N: BehaviourNode>(
         }
         parent_mut.world_scope(|world| {
             world.trigger_with(
-                ChildTaskSpawned { parent, entity: task_entity, source: tree_node_id },
+                ChildTaskSpawnedEvent { parent, entity: task_entity, source: tree_node_id },
                 EntityComponentsTrigger {
                     components: &[parent_worker_id],
                     old_archetype: None,

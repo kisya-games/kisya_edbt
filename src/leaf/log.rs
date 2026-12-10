@@ -81,7 +81,7 @@ impl BehaviourNode for LogNode {
 }
 
 fn on_log_setup_hook(
-    event: On<TaskAdded, TaskWorker<LogNode>>,
+    event: On<TaskAdded<TaskWorker<LogNode>>>,
     mut cmd: Commands,
     q_task: Query<NodeRef<LogNode>>,
 ) {

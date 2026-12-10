@@ -3,7 +3,10 @@
 use std::marker::PhantomData;
 
 use bevy::{
-    ecs::{component::ComponentId, event::EntityComponentsTrigger},
+    ecs::{
+        component::ComponentId,
+        event::{EntityComponentsTrigger, EventPattern},
+    },
     prelude::*,
     reflect::GetTypeRegistration,
 };
@@ -18,7 +21,7 @@ use crate::core::{
 /// Entity event for a new [`TaskWorker`] spawn.
 ///
 /// Observers can be gated by the source node type exactly like lifecycle events
-/// are gated by a component: `On<TaskAdded, TaskWorker<WhileNode>>`
+/// are gated by a component: `On<TaskAdded<TaskWorker<WhileNode>>>`
 /// only runs when the source task belongs to a `WhileNode`.
 ///
 /// *NOTE*: Internally, this is just [`Insert`]. It is not [`Add`] on purpose:
@@ -27,7 +30,7 @@ use crate::core::{
 /// setup observer can queue a finish status. That keeps command order correct
 /// even when the whole task bundle is inserted in one go and the task finishes
 /// instantly.
-pub type TaskAdded = Insert;
+pub type TaskAdded<B> = Insert<B>;
 
 /// Plugin for general task logic.
 pub struct TaskPlugin;
@@ -202,11 +205,11 @@ pub struct DisabledTask;
 ///
 /// Runs right before the finished task is despawned, so observers can still
 /// query it for cleanup. Observers can be gated by the node type exactly like
-/// lifecycle events are gated by a component: `On<TaskFinished,
-/// TaskWorker<WalkNode>>`.
+/// lifecycle events are gated by a component:
+/// `On<TaskFinished<TaskWorker<WalkNode>>>`.
 #[derive(EntityEvent, Debug, Clone)]
 #[entity_event(trigger = EntityComponentsTrigger<'a>)]
-pub struct TaskFinished {
+pub struct TaskFinishedEvent {
     /// Finished task entity.
     #[event_target]
     pub task: Entity,
@@ -216,14 +219,23 @@ pub struct TaskFinished {
     pub status: TaskStatus,
 }
 
+/// [`EventPattern`] for a [`TaskFinishedEvent`] on a given bundle of
+/// components.
+pub struct TaskFinished<B: Bundle>(PhantomData<B>);
+
+impl<B: Bundle> EventPattern for TaskFinished<B> {
+    type Components = B;
+    type Event = TaskFinishedEvent;
+}
+
 /// Entity event for a finished [`TaskWorker`], targeting its source task.
 ///
 /// Observers can be gated by the source node type exactly like lifecycle events
-/// are gated by a component: `On<ChildTaskFinished, TaskWorker<WhileNode>>`
+/// are gated by a component: `On<ChildTaskFinished<TaskWorker<WhileNode>>>`
 /// only runs when the source task belongs to a `WhileNode`.
 #[derive(EntityEvent, Debug, Clone)]
 #[entity_event(trigger = EntityComponentsTrigger<'a>)]
-pub struct ChildTaskFinished {
+pub struct ChildTaskFinishedEvent {
     /// Parent task that spawned the finished task.
     #[event_target]
     pub task: Entity,
@@ -235,14 +247,23 @@ pub struct ChildTaskFinished {
     pub child_status: TaskStatus,
 }
 
+/// [`EventPattern`] for a [`ChildTaskFinishedEvent`] on a given bundle of
+/// components.
+pub struct ChildTaskFinished<B: Bundle>(PhantomData<B>);
+
+impl<B: Bundle> EventPattern for ChildTaskFinished<B> {
+    type Components = B;
+    type Event = ChildTaskFinishedEvent;
+}
+
 /// Entity event for a new [`TaskWorker`], spawned from its source task.
 ///
 /// Observers can be gated by the source node type exactly like lifecycle events
-/// are gated by a component: `On<ChildTaskSpawned, TaskWorker<WhileNode>>`
+/// are gated by a component: `On<ChildTaskSpawned<TaskWorker<WhileNode>>>`
 /// only runs when the source task belongs to a `WhileNode`.
 #[derive(EntityEvent, Debug, Clone)]
 #[entity_event(trigger = EntityComponentsTrigger<'a>)]
-pub struct ChildTaskSpawned {
+pub struct ChildTaskSpawnedEvent {
     /// Parent task that spawned the task.
     #[event_target]
     pub parent: Entity,
@@ -250,6 +271,15 @@ pub struct ChildTaskSpawned {
     pub entity: Entity,
     /// Node the spawned task was spawned from.
     pub source: TreeNodeId,
+}
+
+/// [`EventPattern`] for a [`ChildTaskSpawnedEvent`] on a given bundle of
+/// components.
+pub struct ChildTaskSpawned<B: Bundle>(PhantomData<B>);
+
+impl<B: Bundle> EventPattern for ChildTaskSpawned<B> {
+    type Components = B;
+    type Event = ChildTaskSpawnedEvent;
 }
 
 /// System for putting still-running [`TaskWorker`] tasks to sleep until the
@@ -266,7 +296,7 @@ fn task_workers_system<N: BehaviourNode>(
 }
 
 fn on_task_status_inserted_hook(
-    event: On<Insert, TaskStatus>,
+    event: On<Insert<TaskStatus>>,
     mut cmd: Commands,
     q_task: Query<(&TaskStatus, &TaskInfo, Option<&TaskChildOf>, Option<&TaskChildren>)>,
     q_child_task: Query<(Entity, &TaskStatus)>,
@@ -285,7 +315,7 @@ fn on_task_status_inserted_hook(
     cmd.entity(task).try_insert(SleepingTask::Awake);
     cmd.queue(move |world: &mut World| {
         world.trigger_with(
-            TaskFinished { task, source: info.source, status },
+            TaskFinishedEvent { task, source: info.source, status },
             EntityComponentsTrigger {
                 components: &[info.worker_id],
                 old_archetype: None,
@@ -294,7 +324,8 @@ fn on_task_status_inserted_hook(
         );
     });
 
-    for (child_task, child_status) in q_child_task.iter_many(children.iter().flat_map(|c| c.iter()))
+    for (child_task, child_status) in
+        q_child_task.iter_many(children.iter().flat_map(|c| c.iter())).matched()
     {
         if !child_status.is_finished() {
             cmd.entity(child_task).insert(TaskStatus::Success);
@@ -316,7 +347,7 @@ fn on_task_status_inserted_hook(
                 *sleeping = SleepingTask::Awake;
             }
             world.trigger_with(
-                ChildTaskFinished {
+                ChildTaskFinishedEvent {
                     task: parent,
                     child_task: task,
                     child_source: info.source,
@@ -339,8 +370,8 @@ fn on_task_status_inserted_hook(
 }
 
 fn new_run_system(mut q_sleeping: Query<(&TaskStatus, &mut SleepingTask)>) {
-    // Finished tasks stay asleep so they go straight to teardown without one more
-    // update.
+    // Finished tasks stay asleep so they go straight to teardown without one
+    // more update.
     for (status, mut sleeping) in &mut q_sleeping {
         if !status.is_finished() {
             sleeping.set_if_neq(SleepingTask::Awake);

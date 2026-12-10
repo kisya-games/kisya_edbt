@@ -264,7 +264,7 @@ pub struct BehaviourPlugins;
 impl PluginGroup for BehaviourPlugins {
     fn build(self) -> PluginGroupBuilder {
         let builder = PluginGroupBuilder::start::<Self>()
-            .add(core::CoreBehaviourPlugin)
+            .add(core::CoreBehaviourPlugin::default())
             .add(composite::CompositeNodesPlugin)
             .add(decorator::DecoratorNodesPlugin)
             .add(leaf::LeafNodesPlugin);

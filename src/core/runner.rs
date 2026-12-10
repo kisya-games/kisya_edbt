@@ -1,7 +1,10 @@
 //! Set of systems and schedulers to run a [`BehaviourTree`].
 
 use bevy::{
-    ecs::schedule::{ScheduleBuildSettings, ScheduleLabel},
+    ecs::{
+        intern::Interned,
+        schedule::{ScheduleBuildSettings, ScheduleLabel},
+    },
     prelude::*,
 };
 
@@ -15,7 +18,10 @@ use crate::core::{
 
 /// Plugin for adding new [`Behaviours`][Behaviour] to the runner and then
 /// running behaviour schedulers.
-pub struct BehaviourRunnerPlugin;
+pub struct BehaviourRunnerPlugin {
+    /// Schedule in which every [`Behaviour`] runs.
+    pub schedule: Interned<dyn ScheduleLabel>,
+}
 
 impl Plugin for BehaviourRunnerPlugin {
     fn build(&self, app: &mut App) {
@@ -41,14 +47,16 @@ impl Plugin for BehaviourRunnerPlugin {
             .add_schedule(new_run_schedule)
             .add_schedule(update_schedule);
 
-        // TODO: allow changing in which bevy schedule the whole thing runs
-        app.add_systems(Update, run_behaviour_tasks_system.in_set(BehaviourSystems))
+        app.add_systems(self.schedule, run_behaviour_tasks_system.in_set(BehaviourSystems))
             .add_systems(BehaviourNewRunSchedule, (spawn_new_behaviour_system, setup_cycles_system))
             .add_systems(BehaviourEndRunSchedule, despawn_finished_behaviour_system);
     }
 }
 
-/// Runs every [`Behaviour`] in [`Update`]. Order your systems against it.
+/// Runs every [`Behaviour`] in [`CoreBehaviourPlugin::schedule`]. Order your
+/// systems against it.
+///
+/// [`CoreBehaviourPlugin::schedule`]: crate::core::CoreBehaviourPlugin::schedule
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct BehaviourSystems;
 

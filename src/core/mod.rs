@@ -3,7 +3,9 @@
 use std::any::TypeId;
 
 use bevy::{
-    ecs::{lifecycle::HookContext, world::DeferredWorld},
+    ecs::{
+        intern::Interned, lifecycle::HookContext, schedule::ScheduleLabel, world::DeferredWorld,
+    },
     platform::collections::HashSet,
     prelude::*,
 };
@@ -34,12 +36,19 @@ pub mod tree;
 ///
 /// [gameaipro]: http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter06_The_Behavior_Tree_Starter_Kit.pdf
 /// [extension]: https://cs.uns.edu.ar/~ragis/Agis%20et%20al.%20(2020)%20-%20An%20event-driven%20behavior%20trees%20extension%20to%20facilitate%20non-player%20multi-agent%20coordination%20in%20video%20games.pdf
-pub struct CoreBehaviourPlugin;
+pub struct CoreBehaviourPlugin {
+    /// Schedule in which every [`Behaviour`] runs, [`Update`] by default.
+    pub schedule: Interned<dyn ScheduleLabel>,
+}
+
+impl Default for CoreBehaviourPlugin {
+    fn default() -> Self { Self { schedule: Update.intern() } }
+}
 
 impl Plugin for CoreBehaviourPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins((
-            runner::BehaviourRunnerPlugin,
+            runner::BehaviourRunnerPlugin { schedule: self.schedule },
             tree::BehaviourTreePlugin,
             task::TaskPlugin,
         ));

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `TaskInserted<N>` type-alias for `Insert<TaskWorker<N>>` (used to be just `Add`). Used for
   setup hooks.
 - `BehaviourSystems` set to order systems around the behaviour runner.
+- `CoreBehaviourPlugin::schedule` to run behaviours in a schedule other than `Update`.
 
 ### Changed
 - Bevy 0.20. Observers are now typed as `On<TaskInserted<N>>` instead of

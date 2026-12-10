@@ -15,7 +15,7 @@ exclude              = [".github/"]
 members = ["crates/*"]
 
 [workspace.package]
-version    = "0.1.0"
+version    = "0.2.0"
 authors    = ["Kisya Games"]
 edition    = "2024"
 license    = "MIT OR Apache-2.0"
@@ -50,7 +50,7 @@ indextree = { version = "4.8.1", default-features = false }
 itertools = { version = "0.14.0", default-features = false, features = [
   "use_alloc",
 ] }
-kisya_edbt_derive = { version = "0.1.0", path = "crates/kisya_edbt_derive" }
+kisya_edbt_derive = { version = "0.2.0", path = "crates/kisya_edbt_derive" }
 rand = { version = "=0.8.3", default-features = false, optional = true, features = [
   "std",
   "std_rng",

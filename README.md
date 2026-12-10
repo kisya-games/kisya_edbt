@@ -128,16 +128,16 @@ It's probably not a very valid benchmark, because I have no idea what I'm doing.
 
 | scenario | actors | total | per actor |
 |---|---:|---:|---:|
-| _instant_ | 10 | 0.114 ms | 11.362 µs |
-| _instant_ | 100 | 0.287 ms | 2.874 µs |
-| _instant_ | 1000 | 2.214 ms | 2.214 µs |
-| _instant_ | 10000 | 19.890 ms | 1.989 µs |
-| _instant_ | 100000 | 212.244 ms | 2.122 µs |
-| _multiframe_ | 10 | 0.080 ms | 7.986 µs |
-| _multiframe_ | 100 | 0.089 ms | 0.886 µs |
-| _multiframe_ | 1000 | 0.128 ms | 0.128 µs |
-| _multiframe_ | 10000 | 0.475 ms | 0.047 µs |
-| _multiframe_ | 100000 | 6.919 ms | 0.069 µs |
+| _instant_ | 10 | 0.108 ms | 10.777 µs |
+| _instant_ | 100 | 0.216 ms | 2.161 µs |
+| _instant_ | 1000 | 1.668 ms | 1.668 µs |
+| _instant_ | 10000 | 14.452 ms | 1.445 µs |
+| _instant_ | 100000 | 172.864 ms | 1.729 µs |
+| _multiframe_ | 10 | 0.059 ms | 5.912 µs |
+| _multiframe_ | 100 | 0.067 ms | 0.673 µs |
+| _multiframe_ | 1000 | 0.107 ms | 0.107 µs |
+| _multiframe_ | 10000 | 0.385 ms | 0.038 µs |
+| _multiframe_ | 100000 | 7.650 ms | 0.077 µs |
 
 There are two scenarios: instant for one-shot nodes, and multiframe for nodes updating for a while.
 Measured on *12th Gen Intel(R) Core(TM) i7-12800H*.
@@ -146,6 +146,7 @@ Measured on *12th Gen Intel(R) Core(TM) i7-12800H*.
 
 | Bevy    | Kisya EDBT |
 | ------- | ---------- |
+| 0.20    | 0.2        |
 | 0.19    | 0.1        |
 
 ## License

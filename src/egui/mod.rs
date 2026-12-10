@@ -1,4 +1,4 @@
-//! Egui-based editor for [`BehaviourTree`] assets.
+//! Egui-based editor for [`BehaviourTree`](crate::core::tree::BehaviourTree) assets.
 
 mod node_library;
 mod slot_view;

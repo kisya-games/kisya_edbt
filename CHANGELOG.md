@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
 ### Added
 - `TaskStarted<N>` event for setup hooks, triggered once when a task is spawned from its node.
 - `BehaviourSystems` set to order systems around the behaviour runner.
@@ -21,10 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bevy 0.20. Observers are now typed as `On<TaskStarted<N>>` instead of
   `On<TaskAdded, TaskWorker<N>>`, same for the other task events.
 - `BehaviourRunnerCycles` now tracks spawned task entities and check them upon deciding
-  whether or not to rerun a new cycle. This results in a 10-40% speedup all across the benchmark.
+  whether or not to rerun a new cycle.
 - `SleepingTask` is not an enum, which allows `TaskRef`/`TaskMut` `IS_ARCHETYPAL` to be `false`.
-  This means that puttiing tasks to sleep and awaking them isn't an archetype change.
-  The results are a massive 40-90% speedup of multiframe tasks.
+  This means that putting tasks to sleep and awaking them isn't an archetype change.
+- General performance improvements of the behaviour runner: 40-65% faster updates of instant
+  tasks and 45-96% faster updates of multiframe tasks.
 - `SubtreeNode` loads its subtree as a dependency of the tree (no recursion for now).
 
 ### Fixed

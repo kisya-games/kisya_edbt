@@ -305,15 +305,15 @@ fn rotate_node_system(
 }
 
 fn on_pen_setup_hook(
-    event: On<TaskInserted<PenNode>>,
+    event: On<TaskStarted<PenNode>>,
     mut cmd: Commands,
     q_task: Query<(TaskRef<PenNode>, NodeRef<PenNode>)>,
     mut q_turtle: Query<&mut Turtle>,
 ) -> Result<()> {
-    let (task, node) = q_task.get(event.entity)?;
+    let (task, node) = q_task.get(event.task)?;
     let mut turtle = q_turtle.get_mut(task.actor())?;
     turtle.pen = node.down;
-    cmd.entity(event.entity).insert(TaskStatus::Success);
+    cmd.entity(event.task).insert(TaskStatus::Success);
     Ok(())
 }
 

@@ -7,7 +7,7 @@ use crate::core::{
     query::TaskMut,
     registrar::BehaviourNodeRegistrarAppExt,
     spawn::SpawnTaskExt,
-    task::{ChildTaskFinished, ChildTaskSpawned, TaskInserted, TaskStatus},
+    task::{ChildTaskFinished, ChildTaskSpawned, TaskStarted, TaskStatus},
 };
 
 /// Plugin for [`ParallelNode`] and [`ParallelTask`].
@@ -151,16 +151,16 @@ pub struct ParallelTask {
 }
 
 fn on_parallel_setup_hook(
-    event: On<TaskInserted<ParallelNode>>,
+    event: On<TaskStarted<ParallelNode>>,
     mut cmd: Commands,
     mut q_task: Query<(TaskMut<ParallelNode>, NodeRef<ParallelNode>)>,
 ) {
-    let Ok((mut task, node)) = q_task.get_mut(event.entity) else {
+    let Ok((mut task, node)) = q_task.get_mut(event.task) else {
         return;
     };
 
     if node.info().is_empty() {
-        cmd.entity(event.entity).insert(TaskStatus::Success);
+        cmd.entity(event.task).insert(TaskStatus::Success);
         return;
     }
 
@@ -168,7 +168,7 @@ fn on_parallel_setup_hook(
         task.strict_remaining = Some(node.info().len());
     }
 
-    cmd.entity(event.entity).spawn_task(node.info().iter().collect::<Vec<_>>().as_slice());
+    cmd.entity(event.task).spawn_task(node.info().iter().collect::<Vec<_>>().as_slice());
 }
 
 fn on_parallel_child_task_spawned_hook(

@@ -88,7 +88,7 @@
 //! ### Behaviour systems and observers
 //!
 //! A node's task can be split in the following general phases:
-//! - **Setup**: an `On<TaskInserted<N>>` observer, run once when the task
+//! - **Setup**: an `On<TaskStarted<N>>` observer, run once when the task
 //!   spawns;
 //! - **Update**: a system run every frame while the task is running, usually
 //!   with [`TaskMut<N>`](crate::core::query::TaskMut) /
@@ -239,7 +239,7 @@ pub mod prelude {
             spawn::SpawnTaskExt,
             task::{
                 ChildTaskFinished, ChildTaskFinishedEvent, ChildTaskSpawned, ChildTaskSpawnedEvent,
-                TaskFinished, TaskFinishedEvent, TaskInserted, TaskPool, TaskStatus, TaskWorker,
+                TaskFinished, TaskFinishedEvent, TaskPool, TaskStarted, TaskStatus, TaskWorker,
             },
             tree::BehaviourTree,
         },

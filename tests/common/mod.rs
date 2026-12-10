@@ -144,12 +144,12 @@ impl Plugin for ProbeNodePlugin {
 }
 
 fn on_probe_setup_hook(
-    event: On<TaskInserted<ProbeNode>>,
+    event: On<TaskStarted<ProbeNode>>,
     mut commands: Commands,
     mut log: ResMut<Lifecycle>,
     mut query: Query<(&mut TaskWorker<ProbeNode>, NodeRef<ProbeNode>)>,
 ) {
-    let Ok((mut worker, node)) = query.get_mut(event.entity) else {
+    let Ok((mut worker, node)) = query.get_mut(event.task) else {
         return;
     };
 
@@ -163,7 +163,7 @@ fn on_probe_setup_hook(
     let result =
         node.results.get(run_index).or(node.results.last()).copied().unwrap_or(TaskStatus::Success);
     if node.ticks == 0 {
-        commands.entity(event.entity).insert(result);
+        commands.entity(event.task).insert(result);
     } else {
         worker.result = result;
     }

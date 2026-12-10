@@ -9,7 +9,7 @@ use crate::core::{
     query::TaskMut,
     registrar::BehaviourNodeRegistrarAppExt,
     spawn::SpawnTaskExt,
-    task::{ChildTaskFinished, TaskInserted, TaskStatus},
+    task::{ChildTaskFinished, TaskStarted, TaskStatus},
     tree::BehaviourTree,
 };
 
@@ -94,20 +94,20 @@ pub struct ConditionTask {
 }
 
 fn on_condition_setup_hook(
-    event: On<TaskInserted<ConditionNode>>,
+    event: On<TaskStarted<ConditionNode>>,
     mut cmd: Commands,
     q_task: Query<NodeRef<ConditionNode>>,
 ) {
-    let Ok(node) = q_task.get(event.entity) else {
+    let Ok(node) = q_task.get(event.task) else {
         return;
     };
 
     match node.info().get_child(0) {
         Some(node_id) => {
-            cmd.entity(event.entity).spawn_task(node_id);
+            cmd.entity(event.task).spawn_task(node_id);
         },
         None => {
-            cmd.entity(event.entity).insert(TaskStatus::Success);
+            cmd.entity(event.task).insert(TaskStatus::Success);
         },
     };
 }

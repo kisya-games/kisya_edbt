@@ -6,7 +6,7 @@ use crate::{
     core::{
         node::{BehaviourNode, LeafNodeInfo, NodeRef, TreeNodeId},
         registrar::BehaviourNodeRegistrarAppExt,
-        task::{ChildTaskFinished, TaskInserted, TaskStatus},
+        task::{ChildTaskFinished, TaskStarted, TaskStatus},
         tree::BehaviourTree,
     },
     prelude::SpawnTaskExt,
@@ -54,23 +54,23 @@ impl BehaviourNode for SubtreeNode {
 }
 
 fn on_subtree_setup_hook(
-    event: On<TaskInserted<SubtreeNode>>,
+    event: On<TaskStarted<SubtreeNode>>,
     mut cmd: Commands,
     trees: Res<Assets<BehaviourTree>>,
     q_task: Query<NodeRef<SubtreeNode>>,
 ) {
-    let Ok(node) = q_task.get(event.entity) else {
+    let Ok(node) = q_task.get(event.task) else {
         return;
     };
 
     match trees.get(&node.source) {
         Some(tree) => {
             let tree_node_id = TreeNodeId { node: tree.get_root_id(), tree: node.source.id() };
-            cmd.entity(event.entity).spawn_task(tree_node_id);
+            cmd.entity(event.task).spawn_task(tree_node_id);
         },
         None => {
             error!("SubtreeNode tree is not loaded: {:?}", node.source);
-            cmd.entity(event.entity).insert(TaskStatus::Failure);
+            cmd.entity(event.task).insert(TaskStatus::Failure);
         },
     }
 }

@@ -16,7 +16,7 @@ use crate::core::{
     node::BehaviourNode,
     runner::{BehaviourUpdateCycleSchedule, BehaviourUpdateCycleSystems},
     task::{
-        ChildTaskFinished, ChildTaskSpawned, TaskFinished, TaskInserted, TaskWorker,
+        ChildTaskFinished, ChildTaskSpawned, TaskFinished, TaskStarted, TaskWorker,
         TaskWorkerPlugin,
     },
 };
@@ -56,11 +56,11 @@ where
 
     /// Adds a new setup observer to this node, run once when its task spawns.
     ///
-    /// The observer must be typed as `On<TaskInserted<N>>`.
+    /// The observer must be typed as `On<TaskStarted<N>>`.
     #[must_use = "Register this node using `register()`"]
     pub fn with_setup_observer<M>(
         mut self,
-        observer: impl IntoObserverSystem<TaskInserted<N>, M>,
+        observer: impl IntoObserverSystem<TaskStarted<N>, M>,
     ) -> Self {
         self.observers.push(Box::new(move |app| {
             app.add_observer(observer);

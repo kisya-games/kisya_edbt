@@ -8,15 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- `TaskInserted<N>` type-alias for `Insert<TaskWorker<N>>` (used to be just `Add`). Used for
-  setup hooks.
+- `TaskStarted<N>` event for setup hooks, triggered once when a task is spawned from its node.
 - `BehaviourSystems` set to order systems around the behaviour runner.
 - `CoreBehaviourPlugin::schedule` to run behaviours in a schedule other than `Update`.
 - `OneOfNodeRng` resource, the source of randomness for `OneOfNode`. Insert
   `OneOfNodeRng::seeded` for deterministic runs.
 
 ### Changed
-- Bevy 0.20. Observers are now typed as `On<TaskInserted<N>>` instead of
+- Bevy 0.20. Observers are now typed as `On<TaskStarted<N>>` instead of
   `On<TaskAdded, TaskWorker<N>>`, same for the other task events.
 - `BehaviourRunnerCycles` now tracks spawned task entities and check them upon deciding
   whether or not to rerun a new cycle. This results in a 10-40% speedup all across the benchmark.

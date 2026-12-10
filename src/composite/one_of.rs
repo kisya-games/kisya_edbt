@@ -7,7 +7,7 @@ use crate::core::{
     node::{BehaviourNode, CompositeNodeInfo, NodeRef},
     registrar::BehaviourNodeRegistrarAppExt,
     spawn::SpawnTaskExt,
-    task::{ChildTaskFinished, TaskInserted, TaskStatus},
+    task::{ChildTaskFinished, TaskStarted, TaskStatus},
 };
 
 /// Plugin for [`OneOfNode`].
@@ -75,12 +75,12 @@ impl OneOfNode {
 }
 
 fn on_one_of_setup_hook(
-    event: On<TaskInserted<OneOfNode>>,
+    event: On<TaskStarted<OneOfNode>>,
     mut cmd: Commands,
     mut rng: ResMut<OneOfNodeRng>,
     q_task: Query<NodeRef<OneOfNode>>,
 ) {
-    let Ok(node) = q_task.get(event.entity) else {
+    let Ok(node) = q_task.get(event.task) else {
         return;
     };
 
@@ -93,9 +93,9 @@ fn on_one_of_setup_hook(
     };
 
     if let Some(node_id) = node_id {
-        cmd.entity(event.entity).spawn_task(node_id);
+        cmd.entity(event.task).spawn_task(node_id);
     } else {
-        cmd.entity(event.entity).insert(TaskStatus::Success);
+        cmd.entity(event.task).insert(TaskStatus::Success);
     }
 }
 

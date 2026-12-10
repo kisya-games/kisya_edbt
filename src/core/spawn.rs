@@ -14,7 +14,8 @@ use crate::core::{
     node::{BehaviourNode, TreeNodeId},
     runner::BehaviourRunnerCycles,
     task::{
-        ChildTaskSpawnedEvent, SleepingTask, TaskChildOf, TaskInfo, TaskOf, TaskStatus, TaskWorker,
+        ChildTaskSpawnedEvent, SleepingTask, TaskChildOf, TaskInfo, TaskOf, TaskStartedEvent,
+        TaskStatus, TaskWorker,
     },
     tree::BehaviourTree,
 };
@@ -214,9 +215,9 @@ fn spawn_task<N: BehaviourNode>(
     let worker_id = world.register_component::<TaskWorker<N>>();
 
     // One bundle insert costs one archetype move. Safe to combine with the
-    // relationships because setup observers run on [`TaskInserted`] (`Insert`),
-    // which fires after the `TaskOf`/`TaskChildOf` `on_insert` hooks have
-    // queued their relationship updates.
+    // relationships because setup observers run on `TaskStarted`, triggered
+    // after the `TaskOf`/`TaskChildOf` `on_insert` hooks have queued their
+    // relationship updates, so a task finishing instantly keeps command order.
     let bundle = (
         Name::new(N::short_type_path()),
         TaskInfo { source: tree_node_id, worker_id },
@@ -231,6 +232,17 @@ fn spawn_task<N: BehaviourNode>(
             task_mut.insert((TaskOf(actor), bundle));
         },
     }
+    world.trigger_with(
+        TaskStartedEvent { task: task_entity, source: tree_node_id },
+        EntityComponentsTrigger {
+            components: &[worker_id],
+            old_archetype: None,
+            new_archetype: None,
+        },
+    );
+    // Apply setup commands right away, as an `Insert` observer would, so that a
+    // task finished in its setup is gone before the parent hears of its spawn.
+    world.flush();
 
     if let Some(parent) = parent
         && let Ok(mut parent_mut) = world.get_entity_mut(parent)

@@ -18,20 +18,6 @@ use crate::core::{
     tree::ReflectDynamicNode,
 };
 
-/// Entity event for a new [`TaskWorker`] spawn.
-///
-/// Observers can be gated by the source node type exactly like lifecycle events
-/// are gated by a component: `On<TaskInserted<WhileNode>>` only runs when the
-/// source task belongs to a `WhileNode`.
-///
-/// *NOTE*: Internally, this is just [`Insert`]. It is not [`Add`] on purpose:
-/// `Insert` observers fire after `on_insert` hooks, so the
-/// `TaskOf`/`TaskChildOf` relationship updates are already queued before a
-/// setup observer can queue a finish status. That keeps command order correct
-/// even when the whole task bundle is inserted in one go and the task finishes
-/// instantly.
-pub type TaskInserted<N> = Insert<TaskWorker<N>>;
-
 /// Plugin for general task logic.
 pub struct TaskPlugin;
 
@@ -209,6 +195,32 @@ impl SleepingTask {
 #[reflect(Component, Debug, PartialEq, Clone)]
 #[component(immutable)]
 pub struct DisabledTask;
+
+/// Entity event for a newly started [`TaskWorker`], targeting the task itself.
+///
+/// Triggered once, right after the task is spawned from its node. Unlike
+/// `Insert<TaskWorker<N>>`, it isn't triggered when a task is inserted by
+/// other means, e.g. when it's restored. Observers can be gated by the node
+/// type exactly like lifecycle events are gated by a component:
+/// `On<TaskStarted<WalkNode>>`.
+#[derive(EntityEvent, Debug, Clone, Reflect)]
+#[entity_event(trigger = EntityComponentsTrigger<'a>)]
+#[reflect(Debug)]
+pub struct TaskStartedEvent {
+    /// Started task entity.
+    #[event_target]
+    pub task: Entity,
+    /// Node this task was spawned from.
+    pub source: TreeNodeId,
+}
+
+/// [`EventPattern`] for a [`TaskStartedEvent`] of a task spawned from node `N`.
+pub struct TaskStarted<N: BehaviourNode>(PhantomData<N>);
+
+impl<N: BehaviourNode> EventPattern for TaskStarted<N> {
+    type Components = TaskWorker<N>;
+    type Event = TaskStartedEvent;
+}
 
 /// Entity event for a finished [`TaskWorker`], targeting the task itself.
 ///

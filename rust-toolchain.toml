@@ -1,5 +1,5 @@
 [toolchain]
-channel = "nightly"
+channel = "nightly-2026-12-09"
 components = ["rust-src", "rustfmt", "rustc-dev"]
 targets = ["x86_64-pc-windows-gnu"]
 profile = "default"
